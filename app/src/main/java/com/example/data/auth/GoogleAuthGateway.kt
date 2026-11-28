@@ -223,6 +223,8 @@ class GoogleAuthGateway @Inject constructor(
       ?: claims?.optString("name")?.takeIf { it.isNotBlank() }
       ?: email?.substringBefore("@")
       ?: "Mousomi User"
+    val familyName = googleCred.familyName?.takeIf { it.isNotBlank() }
+      ?: claims?.optString("family_name")?.takeIf { it.isNotBlank() }
     val photoUrl = googleCred.profilePictureUri?.toString()
       ?: claims?.optString("picture")?.takeIf { it.isNotBlank() }
     return AuthUserSession(
@@ -230,6 +232,7 @@ class GoogleAuthGateway @Inject constructor(
       isSignedIn = true,
       isGuest = false,
       displayName = displayName,
+      familyName = familyName,
       email = email,
       photoUrl = photoUrl,
       entitlementTier = EntitlementTier.LOCAL_BYOK,
@@ -251,6 +254,7 @@ class GoogleAuthGateway @Inject constructor(
       put("isSignedIn", session.isSignedIn)
       put("isGuest", session.isGuest)
       put("displayName", session.displayName)
+      put("familyName", session.familyName.orEmpty())
       put("email", session.email.orEmpty())
       put("photoUrl", session.photoUrl.orEmpty())
     }
@@ -274,6 +278,7 @@ class GoogleAuthGateway @Inject constructor(
         isSignedIn = isSignedIn,
         isGuest = isGuest,
         displayName = obj.optString("displayName", "Mousomi User").ifBlank { "Mousomi User" },
+        familyName = obj.optString("familyName", "").ifBlank { null },
         email = obj.optString("email", "").ifBlank { null },
         photoUrl = obj.optString("photoUrl", "").ifBlank { null },
         entitlementTier = EntitlementTier.LOCAL_BYOK,

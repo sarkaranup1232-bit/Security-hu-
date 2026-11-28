@@ -87,7 +87,7 @@ class PollinationsImageService @Inject constructor(
         runCatching {
           val resp =
             geminiApiService.generateContent(
-              model = VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID,
+              model = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
               apiKey = apiKey,
               request =
                 GeminiGenerateRequest(

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -88,10 +89,12 @@ import com.example.core.screen.ScreenRecordingPhase
 import com.example.core.voice.VoiceState
 import com.example.domain.model.MemoryCategory
 import com.example.domain.model.ScreenShareStatus
+import com.example.domain.professions.ProfessionCatalog
 import com.example.service.LiveVoiceSessionService
 import com.example.service.MousomiOverlayService
 import com.example.ui.components.ChatMessagesList
 import com.example.ui.components.CompactImageEditorSheet
+import com.example.ui.components.DomainToolsBottomSheet
 import com.example.ui.components.DrawingAnnotationOverlay
 import com.example.ui.components.GeminiTopBar
 import com.example.ui.components.GeminiWelcomeCanvas
@@ -127,6 +130,7 @@ fun MainChatScreen(
   onNavigateToLens: () -> Unit = {},
   onNavigateToImageStudio: () -> Unit = {},
   onNavigateToMediaStudio: () -> Unit = {},
+  onNavigateToProfessionsHub: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -413,6 +417,10 @@ fun MainChatScreen(
           viewModel.onSetRequestedHubTab(0)
           onNavigateToAssistantHub(0)
         },
+        onOpenProfessionsHub = {
+          coroutineScope.launch { drawerState.close() }
+          onNavigateToProfessionsHub()
+        },
         onOpenLens = {
           coroutineScope.launch { drawerState.close() }
           onNavigateToLens()
@@ -468,6 +476,80 @@ fun MainChatScreen(
             modifier = Modifier.widthIn(max = 760.dp),
           )
 
+          val activeProfession = remember(uiState.activeProfessionId) {
+            ProfessionCatalog.findById(uiState.activeProfessionId)
+          }
+          Row(
+            modifier =
+              Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            AssistChip(
+              onClick = onNavigateToProfessionsHub,
+              leadingIcon = {
+                Icon(
+                  imageVector = Icons.Outlined.Psychology,
+                  contentDescription = null,
+                  tint = if (activeProfession != null) NeonGreen else NeonCyan,
+                  modifier = Modifier.size(16.dp),
+                )
+              },
+              label = {
+                Text(
+                  text =
+                    if (activeProfession != null) "Expert: ${activeProfession.englishTitle}"
+                    else "250+ Expert Modes",
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  style = MaterialTheme.typography.labelMedium,
+                )
+              },
+              colors =
+                AssistChipDefaults.assistChipColors(
+                  containerColor =
+                    if (activeProfession != null) NeonGreen.copy(alpha = 0.14f)
+                    else Color.White.copy(alpha = 0.06f),
+                ),
+              border =
+                BorderStroke(
+                  width = 1.dp,
+                  color =
+                    if (activeProfession != null) NeonGreen.copy(alpha = 0.45f)
+                    else NeonCyan.copy(alpha = 0.3f),
+                ),
+              modifier = Modifier.heightIn(min = 36.dp).testTag("chat_profession_quick_chip"),
+            )
+            if (activeProfession != null) {
+              Spacer(modifier = Modifier.width(6.dp))
+              AssistChip(
+                onClick = { viewModel.onOpenDomainToolsForProfession(activeProfession.id) },
+                label = {
+                  Text(
+                    text = "Tools",
+                    style = MaterialTheme.typography.labelMedium,
+                  )
+                },
+                colors = AssistChipDefaults.assistChipColors(containerColor = NeonCyan.copy(alpha = 0.14f)),
+                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+                modifier = Modifier.heightIn(min = 36.dp).testTag("chat_profession_tools_chip"),
+              )
+              IconButton(
+                onClick = viewModel::onClearActiveProfession,
+                modifier = Modifier.minimumInteractiveComponentSize().testTag("chat_profession_clear_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.Rounded.Close,
+                  contentDescription = "Clear expert mode",
+                  modifier = Modifier.size(16.dp),
+                )
+              }
+            }
+          }
+
           AnimatedVisibility(visible = uiState.isInChatSearchVisible && uiState.messages.isNotEmpty()) {
             InChatSearchBar(
               query = uiState.inChatSearchQuery,
@@ -494,6 +576,7 @@ fun MainChatScreen(
                   suggestions = suggestions,
                   recentConversations = uiState.conversations,
                   onSelectConversation = viewModel::onSelectConversation,
+                  authSession = uiState.authSession,
                   onQuickActionClick = { action ->
                     when (action) {
                       "analyze_image" ->
@@ -907,6 +990,23 @@ fun MainChatScreen(
           onSignOut = viewModel::onSignOut,
           onDismiss = { viewModel.onToggleProfileDialog(false) },
         )
+      }
+
+      if (uiState.isDomainToolsSheetOpen) {
+        val sheetProfession =
+          ProfessionCatalog.findById(uiState.selectedToolProfessionId ?: uiState.activeProfessionId)
+        if (sheetProfession != null) {
+          DomainToolsBottomSheet(
+            profession = sheetProfession,
+            isActivePersona = sheetProfession.id == uiState.activeProfessionId,
+            onSetActivePersona = { viewModel.onSelectProfession(sheetProfession.id) },
+            onClearActivePersona = viewModel::onClearActiveProfession,
+            onPrefillChatPrompt = { prefill ->
+              viewModel.onPrefillProfessionPrompt(sheetProfession.id, prefill)
+            },
+            onDismiss = viewModel::onCloseDomainToolsSheet,
+          )
+        }
       }
 
       AnimatedVisibility(

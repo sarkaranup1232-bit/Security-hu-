@@ -179,6 +179,7 @@ fun MousomiDrawerContent(
   isEmergencyActive: Boolean = false,
   onTriggerEmergencyStop: () -> Unit = {},
   onOpenAssistantHub: () -> Unit = {},
+  onOpenProfessionsHub: () -> Unit = {},
   onOpenLens: () -> Unit = {},
   onOpenMediaStudio: () -> Unit = {},
   historySearchQuery: String = "",
@@ -484,6 +485,14 @@ fun MousomiDrawerContent(
           }
 
           NavigationDrawerItem(
+            label = { Text("250+ Professions & Tools") },
+            selected = false,
+            onClick = onOpenProfessionsHub,
+            icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = NeonCyan) },
+            modifier = Modifier.testTag("drawer_professions_hub"),
+          )
+
+          NavigationDrawerItem(
             label = { Text("Mousomi Lens Visual AI") },
             selected = false,
             onClick = onOpenLens,
@@ -587,23 +596,23 @@ fun ModelSelectionBottomSheet(
     remember {
       listOf(
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID,
-          "Hydrogen Mode" to "Flagship Deep Research, Reasoning & Vision",
+          com.example.domain.model.VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+          "Gemini 2.5 Flash" to "Default Primary · Multimodal & Search Grounding",
           AiModelOption.GEMINI_4_HYDROGEN,
         ),
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID,
-          "3.8 Flash Mode" to "Ultra-Fast Live News, Multimodal & Voice",
-          AiModelOption.GEMINI_4_HYDROGEN,
+          com.example.domain.model.VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
+          "Gemini 2.5 Pro" to "Deep Reasoning, Engineering & Complex Coding",
+          AiModelOption.GEMINI_FLASH_LITE,
         ),
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.BALANCED_CODING_36_ID,
-          "3.6 Flash Mode" to "Balanced Coding & Smart Tasks",
-          AiModelOption.GEMINI_4_HYDROGEN,
+          com.example.domain.model.VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
+          "Groq Llama 3.3 70B" to "High-Speed Groq Reasoning & Automatic Backup",
+          AiModelOption.GROQ_HIGH_SPEED_REASONING,
         ),
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.POLLINATIONS_FLUX_ID,
-          "Pollinations.ai — Flux Studio" to "Creative Image Generation Mode",
+          com.example.domain.model.VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID,
+          "Flux 1 Schnell · Image" to "Cloudflare Flux / Gemini 2.5 Flash Image",
           AiModelOption.GEMINI_IMAGE_STUDIO,
         ),
       )
@@ -625,7 +634,7 @@ fun ModelSelectionBottomSheet(
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Text(
-        text = "Flagship 4-Mode Switcher",
+        text = "Verified Model Switcher",
         fontFamily = DisplayFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
@@ -637,9 +646,12 @@ fun ModelSelectionBottomSheet(
         flagshipModes.forEach { (modelId, titleAndBadge, mappedOption) ->
           val isActive =
             when (modelId) {
-              com.example.domain.model.VerifiedModelCatalog.POLLINATIONS_FLUX_ID ->
-                selectedModel == AiModelOption.GEMINI_IMAGE_STUDIO &&
-                  activeImageModelId == com.example.domain.model.VerifiedModelCatalog.POLLINATIONS_FLUX_ID
+              com.example.domain.model.VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID ->
+                selectedModel == AiModelOption.GEMINI_IMAGE_STUDIO
+              com.example.domain.model.VerifiedModelCatalog.GEMINI_2_5_PRO_ID ->
+                selectedModel == AiModelOption.GEMINI_FLASH_LITE
+              com.example.domain.model.VerifiedModelCatalog.GROQ_LLAMA_70B_ID ->
+                selectedModel == AiModelOption.GROQ_HIGH_SPEED_REASONING
               else ->
                 selectedModel == AiModelOption.GEMINI_4_HYDROGEN && activeHydrogenBackingId == modelId
             }
@@ -670,6 +682,7 @@ fun ModelSelectionBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.mutedText,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
               Text(
                 text = titleAndBadge.second,
@@ -691,7 +704,7 @@ fun ModelSelectionBottomSheet(
         fontSize = 20.sp,
       )
       Text(
-        text = "Select one of the seven supported Mousomi AI models.",
+        text = "Select one of Mousomi AI's verified Gemini, Groq, or Flux models.",
         style = MaterialTheme.typography.bodyMedium,
         color = colors.mutedText,
       )

@@ -491,8 +491,8 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = hydrogenBackingModelId,
                   onValueChange = onHydrogenBackingModelIdChange,
-                  label = { Text("Gemini 4 Hydrogen Backing Model ID") },
-                  placeholder = { Text(VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID) },
+                  label = { Text("Primary Gemini Model ID (gemini-2.5-flash / gemini-2.5-pro)") },
+                  placeholder = { Text(VerifiedModelCatalog.GEMINI_2_5_FLASH_ID) },
                   leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
                   singleLine = true,
                   shape = RoundedCornerShape(14.dp),
@@ -502,8 +502,8 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = groqReasoningModelId,
                   onValueChange = onGroqReasoningModelIdChange,
-                  label = { Text("Groq Reasoning Model ID") },
-                  placeholder = { Text(VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID) },
+                  label = { Text("Groq Backup Model ID (llama-3.3-70b-versatile / llama-3.1-8b-instant)") },
+                  placeholder = { Text(VerifiedModelCatalog.GROQ_LLAMA_70B_ID) },
                   leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
                   singleLine = true,
                   shape = RoundedCornerShape(14.dp),
@@ -513,8 +513,8 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = imageModelId,
                   onValueChange = onImageModelIdChange,
-                  label = { Text("Image Generation & Editing Model ID") },
-                  placeholder = { Text(VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID) },
+                  label = { Text("Image Gen Model ID (gemini-2.5-flash-image / @cf/black-forest-labs/flux-1-schnell)") },
+                  placeholder = { Text(VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID) },
                   leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
                   singleLine = true,
                   shape = RoundedCornerShape(14.dp),
@@ -1350,8 +1350,15 @@ private fun ProviderConfigAndDiscoveryCard(
       else -> if (apiKey.isNotBlank()) NeonCyan else colors.mutedText
     }
   val statusLabel =
-    report?.health?.name?.replace('_', ' ')
-      ?: if (apiKey.isNotBlank()) "KEY SAVED" else "NOT CONFIGURED"
+    when (report?.health) {
+      ProviderConnectionHealth.CONNECTED -> "Verified & Active"
+      ProviderConnectionHealth.AUTHENTICATION_FAILED -> "Invalid API Key"
+      ProviderConnectionHealth.DISCONNECTED,
+      ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE -> "Network Error"
+      ProviderConnectionHealth.RATE_LIMITED,
+      ProviderConnectionHealth.QUOTA_EXHAUSTED -> "Rate Limited (429)"
+      else -> if (apiKey.isNotBlank()) "Key Saved (Untested)" else "Not Configured"
+    }
 
   Surface(
     shape = RoundedCornerShape(20.dp),
@@ -1538,8 +1545,15 @@ private fun CloudflareWorkersAiCard(
       else -> if (hasCredentials) NeonCyan else colors.mutedText
     }
   val statusLabel =
-    report?.health?.name?.replace('_', ' ')
-      ?: if (hasCredentials) "FREE TIER READY" else "OPTIONAL FREE TIER"
+    when (report?.health) {
+      ProviderConnectionHealth.CONNECTED -> "Verified & Active"
+      ProviderConnectionHealth.AUTHENTICATION_FAILED -> "Invalid API Key"
+      ProviderConnectionHealth.DISCONNECTED,
+      ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE -> "Network Error"
+      ProviderConnectionHealth.RATE_LIMITED,
+      ProviderConnectionHealth.QUOTA_EXHAUSTED -> "Rate Limited (429)"
+      else -> if (hasCredentials) "Key Saved (Untested)" else "Optional"
+    }
 
   Surface(
     shape = RoundedCornerShape(20.dp),

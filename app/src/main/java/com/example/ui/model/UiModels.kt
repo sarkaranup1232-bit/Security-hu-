@@ -83,45 +83,45 @@ enum class AiModelOption(
 ) {
   GEMINI_4_HYDROGEN(
     modelId = VerifiedModelCatalog.HYDROGEN_SLOT_ID,
-    shortLabel = "4 Hydrogen",
-    displayName = "Gemini 4 Hydrogen",
-    description = "Advanced Intelligence & Multimodal Reasoning · Search Grounding",
+    shortLabel = "2.5 Flash",
+    displayName = "Gemini 2.5 Flash",
+    description = "Default Primary · Multimodal Vision, Audio & Search Grounding (gemini-2.5-flash)",
   ),
   GEMINI_IMAGE_STUDIO(
     modelId = VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID,
     shortLabel = "Image Studio",
-    displayName = "Gemini Image Studio",
-    description = "AI Image Generation & Creative Editing · Free-First Router",
+    displayName = "Image Studio (Flux / Gemini)",
+    description = "Verified Image Gen: @cf/black-forest-labs/flux-1-schnell & gemini-2.5-flash-image",
   ),
   GEMINI_FLASH_LITE(
     modelId = VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
-    shortLabel = "Flash-Lite",
-    displayName = "Gemini Flash-Lite",
-    description = "Ultra-Fast Intelligence · Low Latency Everyday Tasks",
+    shortLabel = "2.5 Pro",
+    displayName = "Gemini 2.5 Pro",
+    description = "Deep Reasoning, Engineering, Law & Complex Tasks (gemini-2.5-pro)",
   ),
   GEMINI_LIVE_AUDIO(
     modelId = VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID,
     shortLabel = "Live Audio",
     displayName = "Gemini Live Audio",
-    description = "Real-Time Voice Intelligence · Duplex Mic & Natural Speech",
+    description = "Real-Time Duplex Voice & Live Vision (gemini-2.5-flash-native-audio-preview-12-2025)",
   ),
   GROQ_HIGH_SPEED_REASONING(
     modelId = VerifiedModelCatalog.GROQ_REASONING_SLOT_ID,
-    shortLabel = "Groq Reason",
-    displayName = "Groq High-Speed Reasoning",
-    description = "Fast Reasoning & Coding (Qwen 3.8 27B / GPT-OSS 120B)",
+    shortLabel = "Groq 70B",
+    displayName = "Groq Llama 3.3 70B & Vision",
+    description = "Fast Reasoning & Vision Backup (llama-3.3-70b-versatile / llama-3.2-11b-vision-preview)",
   ),
   GROQ_ULTRA_FAST_HELPER_GUARD(
     modelId = VerifiedModelCatalog.GROQ_HELPER_GUARD_SLOT_ID,
-    shortLabel = "Helper & Guard",
-    displayName = "Groq Ultra-Fast Helper & Guard",
-    description = "Ultra-Fast Helper & Prompt Safety (GPT-OSS 20B / Safeguard)",
+    shortLabel = "Groq 8B",
+    displayName = "Groq Llama 3.1 8B Instant",
+    description = "Ultra-Low-Latency Instant Chat & Whisper STT (llama-3.1-8b-instant)",
   ),
   MOUSOMI_AUTO(
     modelId = VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID,
     shortLabel = "Auto",
     displayName = "Mousomi Auto",
-    description = "Smart Automatic Router · Displays the actual active backing model",
+    description = "Primary gemini-2.5-flash with automatic Groq backup on HTTP 429",
   ),
 }
 
@@ -390,6 +390,9 @@ data class MousomiUiState(
   val isMapsAppInstalled: Boolean = false,
   val isResolvingLocation: Boolean = false,
   val showMapsQuickStrip: Boolean = false,
+  val activeProfessionId: String? = null,
+  val selectedToolProfessionId: String? = null,
+  val isDomainToolsSheetOpen: Boolean = false,
 ) {
   val pendingAttachment: AttachmentPreview?
     get() = pendingAttachments.firstOrNull()

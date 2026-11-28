@@ -366,9 +366,11 @@ class AudioIntelligenceEngine @Inject constructor(
       model: AiModelSpec,
       settings: AppSettings,
     ): String {
-      if (model.id.contains("transcribe", ignoreCase = true)) return model.id
-      if (settings.geminiApiKey.isNotBlank()) return VerifiedModelCatalog.DEFAULT_AUDIO_TRANSCRIBE_MODEL_ID
-      return settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID }
+      if (model.provider == ProviderType.GEMINI && model.id in VerifiedModelCatalog.allowedGeminiTextModels) {
+        return model.id
+      }
+      if (settings.geminiApiKey.isNotBlank()) return VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+      return VerifiedModelCatalog.sanitizeGeminiTextModelId(settings.hydrogenBackingModelId)
     }
   }
 }

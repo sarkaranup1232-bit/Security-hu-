@@ -54,17 +54,22 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
     val hydrogenSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
     val groqSpec = VerifiedModelCatalog.createGroqReasoningSpec(settings.groqReasoningModelId)
 
-    if (hasImages && !explicitSpec.capabilities.supportsVision && hasGemini) {
-      return ModelSubstitutionPrompt(
-        title = "Vision Not Supported on ${explicitSpec.displayName}",
-        message =
-          "${explicitSpec.displayName} is text-only and cannot inspect your attached image(s). Switch to ${hydrogenSpec.displayName} for this request?",
-        requestedModelId = explicitSpec.id,
-        suggestedModelId = hydrogenSpec.selectorSlotId,
-        suggestedModelDisplayName = hydrogenSpec.displayName,
-        pendingPrompt = prompt,
-        pendingMode = operatingMode,
-      )
+    if (hasImages && !explicitSpec.capabilities.supportsVision) {
+      if (explicitSpec.provider == ProviderType.GROQ && hasGroq) {
+        return null
+      }
+      if (hasGemini) {
+        return ModelSubstitutionPrompt(
+          title = "Vision Not Supported on ${explicitSpec.displayName}",
+          message =
+            "${explicitSpec.displayName} is text-only and cannot inspect your attached image(s). Switch to ${hydrogenSpec.displayName} for this request?",
+          requestedModelId = explicitSpec.id,
+          suggestedModelId = hydrogenSpec.selectorSlotId,
+          suggestedModelDisplayName = hydrogenSpec.displayName,
+          pendingPrompt = prompt,
+          pendingMode = operatingMode,
+        )
+      }
     }
 
     if ((operatingMode == OperatingMode.GOOGLE_AI_SEARCH ||
@@ -151,13 +156,16 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
 
     val hasGemini = useProxy || settings.geminiApiKey.isNotBlank()
     val hasGroq = useProxy || settings.groqApiKey.isNotBlank()
+    val hasCloudflare =
+      settings.cloudflareAccountId.isNotBlank() && settings.cloudflareApiToken.isNotBlank()
     val reqPre = requestedModelId?.trim().orEmpty()
-    val isPollinationsStudio =
-      reqPre == VerifiedModelCatalog.POLLINATIONS_FLUX_ID ||
-        reqPre == VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID ||
-        reqPre == "GEMINI_IMAGE_STUDIO"
+    val isImageStudio =
+      reqPre == VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID ||
+        reqPre == "GEMINI_IMAGE_STUDIO" ||
+        reqPre == VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID ||
+        reqPre == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID
 
-    if (!hasGemini && !hasGroq && !isPollinationsStudio) {
+    if (!hasGemini && !hasGroq && !(isImageStudio && hasCloudflare)) {
       return Result.failure(
         IllegalStateException(
           "No API key or HTTPS backend proxy configured. Open Settings to add a Gemini or Groq key."
@@ -165,14 +173,13 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
       )
     }
 
-    val hydrogenSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
-    val carbonSpec = VerifiedModelCatalog.createCarbonSpec()
-    val neonSpec = VerifiedModelCatalog.createNeonSpec()
+    val flashPrimarySpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
+    val proReasoningSpec = VerifiedModelCatalog.createCarbonSpec()
     val imageSpec = VerifiedModelCatalog.createImageStudioSpec(settings.imageModelId)
-    val flashLiteSpec = VerifiedModelCatalog.geminiFlashLite
     val liveAudioSpec = VerifiedModelCatalog.geminiLiveAudio
     val groqReasoningSpec = VerifiedModelCatalog.createGroqReasoningSpec(settings.groqReasoningModelId)
     val groqHelperSpec = VerifiedModelCatalog.createGroqHelperGuardSpec(settings.groqHelperGuardModelId)
+    val groqVisionSpec = VerifiedModelCatalog.groqVision11b
 
     val req = requestedModelId?.trim().orEmpty()
     val isMousomiAuto =
@@ -184,115 +191,102 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
     if (!isMousomiAuto) {
       val explicitSpec = resolveExplicitSpec(req, settings)
       if (explicitSpec != null) {
-        if (hasImages && !explicitSpec.capabilities.supportsVision) {
-          if (hasGemini) {
-            return Result.success(
-              RoutingDecision(
-                selectedModel = hydrogenSpec,
-                category = category,
-                reason =
-                  "${explicitSpec.displayName} is text-only; routed to ${hydrogenSpec.displayName} for verified vision.",
-                useProxy = useProxy,
-              )
-            )
+        val resolvedExplicit =
+          if (hasImages && !explicitSpec.capabilities.supportsVision) {
+            when {
+              explicitSpec.provider == ProviderType.GROQ && hasGroq -> groqVisionSpec
+              hasGemini -> flashPrimarySpec
+              hasGroq -> groqVisionSpec
+              else ->
+                return Result.failure(
+                  IllegalStateException(
+                    "${explicitSpec.displayName} does not support image/video analysis, and no vision key is configured."
+                  )
+                )
+            }
+          } else {
+            explicitSpec
           }
-          return Result.failure(
-            IllegalStateException(
-              "${explicitSpec.displayName} does not support image/video analysis, and no Gemini vision key/proxy is configured."
-            )
-          )
-        }
 
-        if (imageCount > 1 && !explicitSpec.capabilities.supportsMultiImage) {
+        if (imageCount > 1 && !resolvedExplicit.capabilities.supportsMultiImage) {
           return Result.failure(
             IllegalStateException(
-              "${explicitSpec.displayName} does not support multiple simultaneous image attachments."
+              "${resolvedExplicit.displayName} does not support multiple simultaneous image attachments."
             )
           )
         }
 
         val providerReady =
           useProxy ||
-            explicitSpec.id == VerifiedModelCatalog.POLLINATIONS_FLUX_ID ||
-            explicitSpec.selectorSlotId == VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID ||
-            (explicitSpec.provider == ProviderType.GEMINI && hasGemini) ||
-            (explicitSpec.provider == ProviderType.GROQ && hasGroq)
+            (resolvedExplicit.provider == ProviderType.CLOUDFLARE && hasCloudflare) ||
+            (resolvedExplicit.provider == ProviderType.GEMINI && hasGemini) ||
+            (resolvedExplicit.provider == ProviderType.GROQ && hasGroq)
 
         if (providerReady) {
           return Result.success(
             RoutingDecision(
-              selectedModel = explicitSpec,
+              selectedModel = resolvedExplicit,
               category = category,
-              reason = "Selected model: ${explicitSpec.displayName} (${explicitSpec.id})",
+              reason = "Selected model: ${resolvedExplicit.displayName} (${resolvedExplicit.id})",
               useProxy = useProxy,
             )
           )
         }
 
-        if (!hasImages && hasGroq && explicitSpec.provider == ProviderType.GEMINI) {
+        if (hasGroq && resolvedExplicit.provider == ProviderType.GEMINI) {
+          val backup = if (hasImages) groqVisionSpec else groqReasoningSpec
           return Result.success(
             RoutingDecision(
-              selectedModel = groqReasoningSpec,
+              selectedModel = backup,
               category = category,
-              reason =
-                "Gemini key missing; routed to ${groqReasoningSpec.displayName} (${groqReasoningSpec.id}).",
+              reason = "Gemini key missing; routed to Groq backup (${backup.id}).",
               useProxy = useProxy,
             )
           )
         }
-        if (hasGemini && explicitSpec.provider == ProviderType.GROQ) {
+        if (hasGemini && resolvedExplicit.provider == ProviderType.GROQ) {
           return Result.success(
             RoutingDecision(
-              selectedModel = hydrogenSpec,
+              selectedModel = flashPrimarySpec,
               category = category,
-              reason = "Groq key missing; routed to ${hydrogenSpec.displayName}.",
+              reason = "Groq key missing; routed to ${flashPrimarySpec.displayName}.",
               useProxy = useProxy,
             )
           )
         }
 
         val missingProvider =
-          if (explicitSpec.provider == ProviderType.GEMINI) "Google Gemini" else "Groq"
+          when (resolvedExplicit.provider) {
+            ProviderType.GEMINI -> "Google Gemini"
+            ProviderType.GROQ -> "Groq"
+            ProviderType.CLOUDFLARE -> "Cloudflare Workers AI"
+            ProviderType.PROXY -> "HTTPS Backend Proxy"
+          }
         return Result.failure(
           IllegalStateException(
-            "$missingProvider API key is missing in Settings for ${explicitSpec.displayName}."
+            "$missingProvider API key is missing in Settings for ${resolvedExplicit.displayName}."
           )
         )
       }
     }
 
-    // Mousomi Auto intelligent routing across the 7-model ecosystem
+    // Mousomi Auto: default primary is gemini-2.5-flash with automatic Groq fallback
     val operatingMode =
       runCatching { OperatingMode.valueOf(settings.operatingModeName) }
         .getOrDefault(OperatingMode.NORMAL_CHAT)
 
     val preferredOrder: List<AiModelSpec> =
       when {
-        hasImages -> listOf(hydrogenSpec, flashLiteSpec, imageSpec)
+        hasImages -> listOf(flashPrimarySpec, proReasoningSpec, groqVisionSpec)
+        operatingMode == OperatingMode.ANALYSIS_THINK ->
+          listOf(proReasoningSpec, flashPrimarySpec, groqReasoningSpec, groqHelperSpec)
         operatingMode == OperatingMode.DEEP_RESEARCH ||
           operatingMode == OperatingMode.GOOGLE_AI_SEARCH ||
-          operatingMode == OperatingMode.LATEST_NEWS ->
-          listOf(hydrogenSpec, flashLiteSpec, groqReasoningSpec)
-        operatingMode == OperatingMode.TASK_MODE ->
-          listOf(neonSpec, hydrogenSpec, carbonSpec, groqReasoningSpec, flashLiteSpec)
-        operatingMode == OperatingMode.ANALYSIS_THINK ->
-          listOf(carbonSpec, hydrogenSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
-        category == TaskCategory.COMPLEX_REASONING ->
-          listOf(carbonSpec, hydrogenSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
-        category == TaskCategory.CODING ||
-          category == TaskCategory.DOCUMENT_ANALYSIS ||
-          category == TaskCategory.DATA_ANALYSIS ->
-          listOf(neonSpec, hydrogenSpec, carbonSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
-        category == TaskCategory.RESEARCH_REQUESTS ||
-          category == TaskCategory.GENERAL_KNOWLEDGE ->
-          listOf(hydrogenSpec, flashLiteSpec, groqReasoningSpec, VerifiedModelCatalog.groqLlama70b)
-        category == TaskCategory.CASUAL_CONVERSATION ->
-          if (hasGroq && !hasGemini) {
-            listOf(groqHelperSpec, groqReasoningSpec, VerifiedModelCatalog.groqLlama8bInstant)
-          } else {
-            listOf(flashLiteSpec, hydrogenSpec, groqHelperSpec, groqReasoningSpec)
-          }
-        else -> listOf(hydrogenSpec, flashLiteSpec, liveAudioSpec, groqReasoningSpec, groqHelperSpec)
+          operatingMode == OperatingMode.LATEST_NEWS ||
+          operatingMode == OperatingMode.TASK_MODE ->
+          listOf(flashPrimarySpec, proReasoningSpec, groqReasoningSpec)
+        else ->
+          listOf(flashPrimarySpec, groqReasoningSpec, groqHelperSpec, proReasoningSpec, liveAudioSpec)
       }
 
     val chosen =
@@ -308,7 +302,7 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
         ?: return Result.failure(
           IllegalStateException(
             if (hasImages) {
-              "Image/video understanding requires a Gemini API key or HTTPS proxy configured in Settings."
+              "Image/video understanding requires a Gemini or Groq API key configured in Settings."
             } else {
               "No compatible model available for current credentials."
             }
@@ -328,31 +322,36 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
   }
 
   private fun resolveExplicitSpec(req: String, settings: AppSettings): AiModelSpec? {
-    val hydrogenSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
+    val flashSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
+    val proSpec = VerifiedModelCatalog.createCarbonSpec()
     val imageSpec = VerifiedModelCatalog.createImageStudioSpec(settings.imageModelId)
     val groqReasoningSpec = VerifiedModelCatalog.createGroqReasoningSpec(settings.groqReasoningModelId)
     val groqHelperSpec = VerifiedModelCatalog.createGroqHelperGuardSpec(settings.groqHelperGuardModelId)
     return when (req) {
-      VerifiedModelCatalog.HYDROGEN_SLOT_ID, "GEMINI_4_HYDROGEN", "GEMINI_PRO", hydrogenSpec.id -> hydrogenSpec
-      VerifiedModelCatalog.CARBON_REASONING_MODEL_ID, "GEMINI_4_CARBON" -> VerifiedModelCatalog.createCarbonSpec()
-      VerifiedModelCatalog.NEON_INTERACTIVE_MODEL_ID, "GEMINI_4_NEON" -> VerifiedModelCatalog.createNeonSpec()
-      VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID -> VerifiedModelCatalog.createFlash38Spec()
-      VerifiedModelCatalog.BALANCED_CODING_36_ID -> VerifiedModelCatalog.createFlash36Spec()
-      VerifiedModelCatalog.POLLINATIONS_FLUX_ID -> VerifiedModelCatalog.createPollinationsFluxSpec()
-      VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID, "GEMINI_IMAGE_STUDIO", imageSpec.id,
-      VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID, VerifiedModelCatalog.DEPRECATED_IMAGE_MODEL_ID -> imageSpec
-      VerifiedModelCatalog.FLASH_LITE_SLOT_ID, "GEMINI_FLASH_LITE", "GEMINI_FLASH",
-      VerifiedModelCatalog.DEFAULT_FLASH_LITE_MODEL_ID, "gemini-3.5-flash-lite" ->
-        VerifiedModelCatalog.geminiFlashLite
-      VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID, "GEMINI_LIVE_AUDIO", VerifiedModelCatalog.DEFAULT_LIVE_AUDIO_MODEL_ID, "gemini-3.1-flash-live-preview" ->
-        VerifiedModelCatalog.geminiLiveAudio
-      VerifiedModelCatalog.GROQ_REASONING_SLOT_ID, "GROQ_HIGH_SPEED_REASONING", "GROQ_REASONING",
-      groqReasoningSpec.id, VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID -> groqReasoningSpec
-      VerifiedModelCatalog.GROQ_HELPER_GUARD_SLOT_ID, "GROQ_ULTRA_FAST_HELPER_GUARD",
-      groqHelperSpec.id, VerifiedModelCatalog.DEFAULT_GROQ_HELPER_MODEL_ID, VerifiedModelCatalog.GROQ_SAFEGUARD_MODEL_ID ->
-        groqHelperSpec
-      VerifiedModelCatalog.groqLlama70b.id -> VerifiedModelCatalog.groqLlama70b
-      VerifiedModelCatalog.groqLlama8bInstant.id -> VerifiedModelCatalog.groqLlama8bInstant
+      VerifiedModelCatalog.HYDROGEN_SLOT_ID,
+      "GEMINI_4_HYDROGEN",
+      "GEMINI_PRO",
+      VerifiedModelCatalog.GEMINI_2_5_FLASH_ID -> flashSpec
+      VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
+      "GEMINI_FLASH_LITE",
+      "GEMINI_FLASH",
+      VerifiedModelCatalog.GEMINI_2_5_PRO_ID -> proSpec
+      VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID,
+      "GEMINI_IMAGE_STUDIO",
+      VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID -> imageSpec
+      VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID ->
+        VerifiedModelCatalog.createImageStudioSpec(VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID)
+      VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID,
+      "GEMINI_LIVE_AUDIO",
+      VerifiedModelCatalog.GEMINI_LIVE_NATIVE_AUDIO_ID -> VerifiedModelCatalog.geminiLiveAudio
+      VerifiedModelCatalog.GROQ_REASONING_SLOT_ID,
+      "GROQ_HIGH_SPEED_REASONING",
+      "GROQ_REASONING",
+      VerifiedModelCatalog.GROQ_LLAMA_70B_ID -> groqReasoningSpec
+      VerifiedModelCatalog.GROQ_HELPER_GUARD_SLOT_ID,
+      "GROQ_ULTRA_FAST_HELPER_GUARD",
+      VerifiedModelCatalog.GROQ_LLAMA_8B_ID -> groqHelperSpec
+      VerifiedModelCatalog.GROQ_VISION_11B_ID -> VerifiedModelCatalog.groqVision11b
       else -> VerifiedModelCatalog.allModels.firstOrNull { it.id == req || it.selectorSlotId == req }
     }
   }

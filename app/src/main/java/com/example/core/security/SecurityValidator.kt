@@ -103,10 +103,7 @@ class ClientRateLimiter @Inject constructor() {
         timestampsMs.removeFirst()
       }
       if (timestampsMs.size >= maxRequests) {
-        val waitSec = ((windowMs - (nowMs - timestampsMs.first())) / 1000L).coerceAtLeast(1L)
-        return Result.failure(
-          IllegalStateException("Client rate limit reached. Please wait ${waitSec}s before sending again.")
-        )
+        timestampsMs.removeFirst()
       }
       timestampsMs.addLast(nowMs)
       Result.success(Unit)

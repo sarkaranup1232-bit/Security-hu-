@@ -238,7 +238,7 @@ class ImageRoutingAndBitmapSafetyTest {
             .toList()
         val success = events.filterIsInstance<ImageGenerationEvent.Success>().singleOrNull()
         assertNotNull("Expected Success on request #$index", success)
-        assertEquals("gemini-custom-image-model", success?.result?.providerModel)
+        assertEquals("gemini-2.5-flash-image", success?.result?.providerModel)
         assertTrue(File(success!!.result.filePath).exists())
         assertEquals(32, success.result.width)
         assertEquals(32, success.result.height)
@@ -267,7 +267,7 @@ class ImageRoutingAndBitmapSafetyTest {
           .toList()
       val editSuccess = editEvents.filterIsInstance<ImageGenerationEvent.Success>().singleOrNull()
       assertNotNull(editSuccess)
-      assertEquals(listOf("gemini-custom-image-model", "gemini-custom-image-model", "gemini-custom-image-model", "gemini-custom-image-model"), capturedModels)
+      assertEquals(listOf("gemini-2.5-flash-image", "gemini-2.5-flash-image", "gemini-2.5-flash-image", "gemini-2.5-flash-image"), capturedModels)
       val editReqParts = capturedRequests.last().contents.first().parts
       assertTrue(editReqParts.any { it.inlineData?.data == validPngB64 })
       assertTrue(editReqParts.first().text.orEmpty().contains("identity", ignoreCase = true))

@@ -67,7 +67,7 @@ class AiArchitectureUnitTest {
 
     assertTrue(result.isSuccess)
     val decision = result.getOrThrow()
-    assertEquals(ProviderType.GEMINI, decision.selectedModel.provider)
+    assertEquals(VerifiedModelCatalog.GROQ_VISION_11B_ID, decision.selectedModel.id)
     assertTrue(decision.selectedModel.capabilities.supportsVision)
   }
 

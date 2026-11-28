@@ -95,23 +95,8 @@ object ImageProviderCatalog {
   fun getCapabilitiesCatalog(settings: AppSettings): List<ImageProviderCapabilities> =
     listOf(
       ImageProviderCapabilities(
-        providerId = "pollinations_flux",
-        displayName = "Pollinations.ai — Flux Studio",
-        modelId = VerifiedModelCatalog.POLLINATIONS_FLUX_ID,
-        supportsTextToImage = true,
-        supportsImageToImage = false,
-        supportsInpaintingMask = false,
-        supportsBackgroundRemoval = false,
-        supportsPortraitEnhancement = false,
-        isFreeTierEligible = true,
-        requiresBilling = false,
-        maxInputBytes = 4L * 1024L * 1024L,
-        supportedFormats = setOf("image/png", "image/jpeg"),
-        billingNotice = "Zero-key free public tier via Pollinations.ai Flux.",
-      ),
-      ImageProviderCapabilities(
         providerId = "cloudflare_flux",
-        displayName = "Cloudflare Workers AI (Free-Tier)",
+        displayName = "Cloudflare Workers AI (Flux Schnell)",
         modelId = CLOUDFLARE_FLUX_SCHNELL,
         supportsTextToImage = true,
         supportsImageToImage = true,
@@ -122,12 +107,12 @@ object ImageProviderCatalog {
         requiresBilling = false,
         maxInputBytes = 4L * 1024L * 1024L,
         supportedFormats = setOf("image/png", "image/jpeg"),
-        billingNotice = "Free-tier Neurons daily allowance via user Cloudflare token.",
+        billingNotice = "Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell).",
       ),
       ImageProviderCapabilities(
         providerId = "gemini_image_studio",
         displayName = "Google Gemini Image Studio",
-        modelId = settings.imageModelId.ifBlank { VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID },
+        modelId = VerifiedModelCatalog.sanitizeImageModelId(settings.imageModelId),
         supportsTextToImage = true,
         supportsImageToImage = true,
         supportsInpaintingMask = true,
@@ -137,12 +122,7 @@ object ImageProviderCatalog {
         requiresBilling = true,
         maxInputBytes = 8L * 1024L * 1024L,
         supportedFormats = setOf("image/png", "image/jpeg", "image/webp"),
-        billingNotice =
-          if (settings.imageModelId.contains("3.1-flash-image")) {
-            "gemini-3.1-flash-image is deprecated; Nano Banana / AI Studio paid quota may apply."
-          } else {
-            "Requires a Google AI Studio billing-enabled Gemini API key."
-          },
+        billingNotice = "Gemini Image Generation (gemini-2.5-flash-image).",
       ),
       ImageProviderCapabilities(
         providerId = "https_proxy",
@@ -367,7 +347,7 @@ class CompositeImageGenerationProvider @Inject constructor(
     emit(ImageGenerationEvent.Stage(ImageGenerationStatus.PREPARING_PROMPT))
 
     val settings = request.settings
-    val modelId = settings.imageModelId.trim().ifBlank { VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID }
+    val modelId = VerifiedModelCatalog.sanitizeImageModelId(settings.imageModelId)
     val useProxy = settings.connectionMode == ConnectionMode.BACKEND_PROXY
     val sourceKind =
       if (request.sourceImage != null) ImageProcessingSource.CLOUD_AI_EDITING
@@ -410,38 +390,25 @@ class CompositeImageGenerationProvider @Inject constructor(
       return@flow
     }
 
-    val isPureTextToImage =
-      request.featureType == ImageEditFeatureType.TEXT_TO_IMAGE &&
-        request.sourceImage == null &&
-        !request.requiresMaskInpainting
-
-    // Honor explicit Pollinations/Cloudflare model IDs ONLY when specifically configured by the user.
-    if (modelId.equals(VerifiedModelCatalog.POLLINATIONS_FLUX_ID, ignoreCase = true) &&
-      isPureTextToImage &&
-      pollinationsImageService != null
-    ) {
-      executeViaPollinations(request, this)
-      return@flow
-    }
-
-    if (modelId.startsWith("@cf/", ignoreCase = true) &&
+    val hasCloudflare =
       cloudflareWorkersAiService != null &&
-      settings.cloudflareAccountId.isNotBlank() &&
-      settings.cloudflareApiToken.isNotBlank()
+        settings.cloudflareAccountId.isNotBlank() &&
+        settings.cloudflareApiToken.isNotBlank()
+    val key = settings.geminiApiKey.trim()
+
+    if ((modelId == ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL || (key.isEmpty() && hasCloudflare)) &&
+      hasCloudflare
     ) {
       executeViaCloudflare(request, settings, sourceKind, this)
       return@flow
     }
 
-    // Route directly to the configured Gemini image model (no silent provider substitution, no artificial caps)
-    val key = settings.geminiApiKey.trim()
-
     if (key.isNotEmpty()) {
-      executeViaGemini(request, modelId, key, sourceKind, this)
+      executeViaGemini(request, VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID, key, sourceKind, this)
     } else {
       emit(
         ImageGenerationEvent.Failure(
-          message = "No active Gemini image configuration found. Add your Gemini API key in Settings or select Pollinations.ai Flux.",
+          message = "Add a Gemini API key (gemini-2.5-flash-image) or Cloudflare Workers AI credentials (@cf/black-forest-labs/flux-1-schnell) in Settings.",
           terminalStatus = ImageGenerationStatus.FAILED,
         )
       )

@@ -60,7 +60,10 @@ import com.example.ui.screens.MediaStudioScreen
 import com.example.ui.screens.MemoryManagementScreen
 import com.example.ui.screens.MousomiLensScreen
 import com.example.ui.screens.PermissionCenterScreen
+import com.example.ui.screens.ProfessionsHubScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.components.DomainToolsBottomSheet
+import com.example.domain.professions.ProfessionCatalog
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.MousomiTheme
 import com.example.ui.viewmodel.LensViewModel
@@ -76,6 +79,7 @@ object MousomiRoutes {
   const val CONTROL_CENTER = "control_center"
   const val PERMISSIONS = "permissions"
   const val ASSISTANT_HUB = "assistant_hub"
+  const val PROFESSIONS_HUB = "professions_hub"
   const val LENS = "lens"
   const val ACCESSIBILITY = "accessibility"
   const val MEMORY_MANAGEMENT = "my_memory"
@@ -422,7 +426,38 @@ class MainActivity : ComponentActivity() {
                 onNavigateToMediaStudio = {
                   navController.navigate(MousomiRoutes.MEDIA_STUDIO) { launchSingleTop = true }
                 },
+                onNavigateToProfessionsHub = {
+                  navController.navigate(MousomiRoutes.PROFESSIONS_HUB) { launchSingleTop = true }
+                },
               )
+            }
+
+            composable(MousomiRoutes.PROFESSIONS_HUB) {
+              ProfessionsHubScreen(
+                activeProfessionId = uiState.activeProfessionId,
+                onSelectProfessionAndOpenTools = { spec ->
+                  viewModel.onSelectProfessionAndOpenTools(spec.id)
+                },
+                onClearActiveProfession = viewModel::onClearActiveProfession,
+                onBack = { navController.popBackStack() },
+              )
+              if (uiState.isDomainToolsSheetOpen) {
+                val sheetProf =
+                  ProfessionCatalog.findById(uiState.selectedToolProfessionId ?: uiState.activeProfessionId)
+                if (sheetProf != null) {
+                  DomainToolsBottomSheet(
+                    profession = sheetProf,
+                    isActivePersona = sheetProf.id == uiState.activeProfessionId,
+                    onSetActivePersona = { viewModel.onSelectProfession(sheetProf.id) },
+                    onClearActivePersona = viewModel::onClearActiveProfession,
+                    onPrefillChatPrompt = { prefill ->
+                      viewModel.onPrefillProfessionPrompt(sheetProf.id, prefill)
+                      navController.popBackStack(MousomiRoutes.CHAT, inclusive = false)
+                    },
+                    onDismiss = viewModel::onCloseDomainToolsSheet,
+                  )
+                }
+              }
             }
 
             composable(MousomiRoutes.LENS) {

@@ -25,6 +25,7 @@ data class OrchestrationRequest(
   val explicitImageEditRequested: Boolean = false,
   val activeEditTarget: ActiveEditImageTarget? = null,
   val regionOverlayImage: ProcessedImagePayload? = null,
+  val activeProfessionSystemPrompt: String? = null,
 )
 
 sealed interface OrchestrationEvent {

@@ -177,22 +177,22 @@ class FlagshipAndImageStudioTest {
   }
 
   @Test
-  fun `DefaultModelRouter supports all 4 Flagship models including zero-key Pollinations Flux`() {
+  fun `DefaultModelRouter supports all 4 whitelisted Flagship models`() {
     val router = DefaultModelRouter()
-    val geminiSettings = AppSettings(geminiApiKey = "test-gemini-key")
+    val geminiSettings = AppSettings(geminiApiKey = "test-gemini-key", groqApiKey = "gsk_test")
 
-    val hydrogen = router.route("Deep research", false, 0, VerifiedModelCatalog.HYDROGEN_SLOT_ID, geminiSettings).getOrThrow()
-    assertEquals(VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID, hydrogen.selectedModel.id)
+    val flash = router.route("Deep research", false, 0, VerifiedModelCatalog.HYDROGEN_SLOT_ID, geminiSettings).getOrThrow()
+    assertEquals(VerifiedModelCatalog.GEMINI_2_5_FLASH_ID, flash.selectedModel.id)
 
-    val flash38 = router.route("Latest headlines", false, 0, VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID, geminiSettings).getOrThrow()
-    assertEquals(VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID, flash38.selectedModel.id)
+    val pro = router.route("Latest headlines", false, 0, VerifiedModelCatalog.GEMINI_2_5_PRO_ID, geminiSettings).getOrThrow()
+    assertEquals(VerifiedModelCatalog.GEMINI_2_5_PRO_ID, pro.selectedModel.id)
 
-    val flash36 = router.route("Write Kotlin binary search", false, 0, VerifiedModelCatalog.BALANCED_CODING_36_ID, geminiSettings).getOrThrow()
-    assertEquals(VerifiedModelCatalog.BALANCED_CODING_36_ID, flash36.selectedModel.id)
+    val groq70b = router.route("Write Kotlin binary search", false, 0, VerifiedModelCatalog.GROQ_LLAMA_70B_ID, geminiSettings).getOrThrow()
+    assertEquals(VerifiedModelCatalog.GROQ_LLAMA_70B_ID, groq70b.selectedModel.id)
 
-    val zeroKeySettings = AppSettings(geminiApiKey = "", groqApiKey = "")
-    val flux = router.route("Draw mountain sunrise", false, 0, VerifiedModelCatalog.POLLINATIONS_FLUX_ID, zeroKeySettings).getOrThrow()
-    assertEquals(VerifiedModelCatalog.POLLINATIONS_FLUX_ID, flux.selectedModel.id)
+    val cfSettings = AppSettings(cloudflareAccountId = "cf-acct", cloudflareApiToken = "cf-tok")
+    val flux = router.route("Draw mountain sunrise", false, 0, VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID, cfSettings).getOrThrow()
+    assertEquals(VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID, flux.selectedModel.id)
   }
 
   @Test
@@ -245,17 +245,17 @@ class FlagshipAndImageStudioTest {
           selectedModel = AiModelOption.GEMINI_4_HYDROGEN,
           onSelectModel = {},
           onDismiss = {},
-          activeHydrogenBackingId = VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID,
+          activeHydrogenBackingId = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
           onSelectFlagshipMode = { id, _ -> selectedFlagshipId = id },
         )
       }
     }
 
-    composeRule.onNodeWithTag("flagship_mode_gemini-4-hydrogen").assertIsDisplayed()
-    composeRule.onNodeWithTag("flagship_mode_gemini-3.8-flash").assertIsDisplayed()
-    composeRule.onNodeWithTag("flagship_mode_gemini-3.6-flash").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithTag("flagship_mode_pollinations-flux").performScrollTo().performClick()
-    assertEquals("pollinations-flux", selectedFlagshipId)
+    composeRule.onNodeWithTag("flagship_mode_gemini-2.5-flash").assertIsDisplayed()
+    composeRule.onNodeWithTag("flagship_mode_gemini-2.5-pro").assertIsDisplayed()
+    composeRule.onNodeWithTag("flagship_mode_llama-3.3-70b-versatile").performScrollTo().assertIsDisplayed()
+    composeRule.onNodeWithTag("flagship_mode_@cf/black-forest-labs/flux-1-schnell").performScrollTo().performClick()
+    assertEquals("@cf/black-forest-labs/flux-1-schnell", selectedFlagshipId)
     composeRule.onAllNodesWithContentDescription("Selected").assertCountEquals(1)
   }
 

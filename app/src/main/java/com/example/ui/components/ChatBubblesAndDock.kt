@@ -396,9 +396,11 @@ fun GeminiWelcomeCanvas(
   recentConversations: List<DomainConversation> = emptyList(),
   onSelectConversation: (String) -> Unit = {},
   onQuickActionClick: (String) -> Unit = {},
+  authSession: com.example.domain.auth.AuthUserSession = com.example.domain.auth.AuthUserSession(),
 ) {
   val colors = LocalMousomiColors.current
   val onBg = MaterialTheme.colorScheme.onBackground
+  val surname = remember(authSession) { authSession.extractSurname() }
 
   BoxWithConstraints(
     modifier = modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -422,31 +424,50 @@ fun GeminiWelcomeCanvas(
 
         Spacer(modifier = Modifier.height(if (isCompactHeight) 10.dp else 18.dp))
 
-        Text(
-          text = stringResource(R.string.greeting_line_one),
-          color = onBg,
-          fontFamily = DisplayFontFamily,
-          fontWeight = FontWeight.Normal,
-          fontSize = if (isCompactHeight) 24.sp else 28.sp,
-          lineHeight = if (isCompactHeight) 30.sp else 34.sp,
-          textAlign = TextAlign.Center,
-        )
+        if (!surname.isNullOrBlank()) {
+          Text(
+            text = stringResource(R.string.greeting_line_one),
+            color = onBg,
+            fontFamily = DisplayFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = if (isCompactHeight) 24.sp else 28.sp,
+            lineHeight = if (isCompactHeight) 30.sp else 34.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("welcome_greeting_line_one"),
+          )
 
-        Spacer(modifier = Modifier.height(2.dp))
+          Spacer(modifier = Modifier.height(2.dp))
 
-        Text(
-          text = stringResource(R.string.greeting_line_two),
-          style =
-            TextStyle(
-              brush = Brush.linearGradient(colors = colors.hackerGradient),
-              fontFamily = DisplayFontFamily,
-              fontWeight = FontWeight.Medium,
-              fontSize = if (isCompactHeight) 26.sp else 30.sp,
-              lineHeight = if (isCompactHeight) 32.sp else 36.sp,
-              letterSpacing = 0.8.sp,
-              textAlign = TextAlign.Center,
-            ),
-        )
+          Text(
+            text = surname,
+            style =
+              TextStyle(
+                brush = Brush.linearGradient(colors = colors.hackerGradient),
+                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = if (isCompactHeight) 26.sp else 30.sp,
+                lineHeight = if (isCompactHeight) 32.sp else 36.sp,
+                letterSpacing = 0.8.sp,
+                textAlign = TextAlign.Center,
+              ),
+            modifier = Modifier.testTag("welcome_greeting_target"),
+          )
+        } else {
+          Text(
+            text = stringResource(R.string.greeting_line_two),
+            style =
+              TextStyle(
+                brush = Brush.linearGradient(colors = colors.hackerGradient),
+                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = if (isCompactHeight) 26.sp else 30.sp,
+                lineHeight = if (isCompactHeight) 32.sp else 36.sp,
+                letterSpacing = 0.6.sp,
+                textAlign = TextAlign.Center,
+              ),
+            modifier = Modifier.testTag("welcome_greeting_target"),
+          )
+        }
       }
 
       if (recentConversations.isNotEmpty() && !isCompactHeight) {

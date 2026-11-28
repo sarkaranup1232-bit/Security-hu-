@@ -3,6 +3,13 @@ package com.example.ai.provider.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
 @Serializable
 data class GroqChatRequest(
   val model: String,
@@ -20,8 +27,43 @@ data class GroqStreamOptions(
 @Serializable
 data class GroqMessage(
   val role: String,
-  val content: String,
-)
+  val content: JsonElement,
+) {
+  companion object {
+    fun text(role: String, text: String): GroqMessage =
+      GroqMessage(role = role, content = JsonPrimitive(text))
+
+    fun multimodal(
+      role: String,
+      text: String,
+      imageDataUris: List<String>,
+    ): GroqMessage {
+      if (imageDataUris.isEmpty()) return text(role, text)
+      val parts: JsonArray = buildJsonArray {
+        add(
+          buildJsonObject {
+            put("type", "text")
+            put("text", text.ifBlank { "Analyze the attached image(s) accurately." })
+          }
+        )
+        imageDataUris.forEach { dataUri ->
+          add(
+            buildJsonObject {
+              put("type", "image_url")
+              put(
+                "image_url",
+                buildJsonObject {
+                  put("url", dataUri)
+                },
+              )
+            }
+          )
+        }
+      }
+      return GroqMessage(role = role, content = parts)
+    }
+  }
+}
 
 @Serializable
 data class GroqStreamChunk(

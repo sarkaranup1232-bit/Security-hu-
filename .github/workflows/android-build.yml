@@ -102,6 +102,7 @@ jobs:
 
   build-debug-apk:
     name: Build Debug APK
+    needs: [ validate-and-test ]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -178,19 +179,19 @@ jobs:
             exit 1
           fi
           mkdir -p dist
-          cp "$APK" dist/Mousomi-AI-debug.apk
+          cp "$APK" dist/MousomiAI-debug.apk
 
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -n 1)
-          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs dist/Mousomi-AI-debug.apk
-          BADGING=$("$BUILD_TOOLS_DIR/aapt2" dump badging dist/Mousomi-AI-debug.apk)
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs dist/MousomiAI-debug.apk
+          BADGING=$("$BUILD_TOOLS_DIR/aapt2" dump badging dist/MousomiAI-debug.apk)
           echo "$BADGING" | head -n 5
           echo "$BADGING" | grep -q "package: name='com.aistudio.mousomiai.xkmzpq'"
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v6
         with:
-          name: Mousomi-AI-debug-apk
-          path: dist/Mousomi-AI-debug.apk
+          name: MousomiAI-debug-apk
+          path: dist/MousomiAI-debug.apk
           if-no-files-found: error
 
   build-signed-release-apk:

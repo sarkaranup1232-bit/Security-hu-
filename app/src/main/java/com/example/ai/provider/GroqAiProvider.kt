@@ -37,15 +37,29 @@ class GroqAiProvider @Inject constructor(
 
     val messages = buildList {
       if (request.systemPrompt.isNotBlank()) {
-        add(GroqMessage(role = "system", content = request.systemPrompt))
+        add(GroqMessage.text(role = "system", text = request.systemPrompt))
       }
       request.turns.forEach { turn ->
-        add(
-          GroqMessage(
-            role = if (turn.isUser) "user" else "assistant",
-            content = turn.text,
+        if (turn.images.isNotEmpty() && turn.isUser) {
+          val imageUris =
+            turn.images.map { img ->
+              "data:${img.mimeType.ifBlank { "image/jpeg" }};base64,${img.base64Data}"
+            }
+          add(
+            GroqMessage.multimodal(
+              role = "user",
+              text = turn.text,
+              imageDataUris = imageUris,
+            )
           )
-        )
+        } else {
+          add(
+            GroqMessage.text(
+              role = if (turn.isUser) "user" else "assistant",
+              text = turn.text,
+            )
+          )
+        }
       }
     }
 

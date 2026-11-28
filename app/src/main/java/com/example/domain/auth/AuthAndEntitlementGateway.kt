@@ -12,10 +12,31 @@ data class AuthUserSession(
   val isSignedIn: Boolean = false,
   val isGuest: Boolean = false,
   val displayName: String = "Mousomi User",
+  val familyName: String? = null,
   val email: String? = null,
   val photoUrl: String? = null,
   val entitlementTier: EntitlementTier = EntitlementTier.LOCAL_BYOK,
-)
+) {
+  fun extractSurname(): String? {
+    if (!isSignedIn || isGuest) return null
+    val explicitFamily = familyName?.trim()?.takeIf { it.isNotBlank() }
+    if (explicitFamily != null) return explicitFamily
+    val cleanDisplay = displayName.trim()
+    if (cleanDisplay.isBlank() ||
+      cleanDisplay.equals("Mousomi User", ignoreCase = true) ||
+      cleanDisplay.equals("Guest User", ignoreCase = true)
+    ) {
+      return null
+    }
+    val tokens = cleanDisplay.split(Regex("\\s+")).filter { it.isNotBlank() }
+    return if (tokens.size >= 2) tokens.last() else tokens.firstOrNull()
+  }
+
+  fun spokenActivationGreeting(): String {
+    val surname = extractSurname()
+    return if (!surname.isNullOrBlank()) "Hello, $surname" else "Hello"
+  }
+}
 
 enum class EntitlementTier(val label: String) {
   LOCAL_BYOK("Multi-Model Engine"),

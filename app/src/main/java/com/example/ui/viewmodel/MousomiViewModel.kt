@@ -142,6 +142,7 @@ import com.example.domain.model.VoicePreferences
 import com.example.domain.orchestrator.AiOrchestrator
 import com.example.domain.orchestrator.OrchestrationEvent
 import com.example.domain.orchestrator.OrchestrationRequest
+import com.example.domain.professions.ProfessionCatalog
 import com.example.domain.repository.ChatRepository
 import com.example.domain.repository.SettingsRepository
 import com.example.domain.task.TaskExecutionEngine
@@ -1093,23 +1094,29 @@ class MousomiViewModel @Inject constructor(
   fun onSelectFlagshipModelMode(modelId: String, option: AiModelOption) {
     _uiState.update { state ->
       when (modelId) {
-        VerifiedModelCatalog.POLLINATIONS_FLUX_ID ->
+        VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID,
+        VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID ->
           state.copy(
             selectedModel = AiModelOption.GEMINI_IMAGE_STUDIO,
-            resolvedAutoModelName = VerifiedModelCatalog.createImageStudioSpec(state.imageModelId).displayName,
+            imageModelId = VerifiedModelCatalog.sanitizeImageModelId(modelId),
+            resolvedAutoModelName = VerifiedModelCatalog.createImageStudioSpec(modelId).displayName,
+            isModelMenuOpen = false,
+          )
+        VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
+        VerifiedModelCatalog.GROQ_LLAMA_8B_ID,
+        VerifiedModelCatalog.GROQ_VISION_11B_ID ->
+          state.copy(
+            selectedModel = option,
+            groqReasoningModelId = VerifiedModelCatalog.sanitizeGroqChatModelId(modelId),
+            resolvedAutoModelName = VerifiedModelCatalog.createGroqReasoningSpec(modelId).displayName,
             isModelMenuOpen = false,
           )
         else -> {
-          val flagshipName =
-            when (modelId) {
-              VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID -> VerifiedModelCatalog.createFlash38Spec().displayName
-              VerifiedModelCatalog.BALANCED_CODING_36_ID -> VerifiedModelCatalog.createFlash36Spec().displayName
-              else -> VerifiedModelCatalog.createHydrogenSpec(modelId).displayName
-            }
+          val safeGemini = VerifiedModelCatalog.sanitizeGeminiTextModelId(modelId)
           state.copy(
             selectedModel = option,
-            hydrogenBackingModelId = modelId,
-            resolvedAutoModelName = flagshipName,
+            hydrogenBackingModelId = safeGemini,
+            resolvedAutoModelName = VerifiedModelCatalog.createHydrogenSpec(safeGemini).displayName,
             isModelMenuOpen = false,
           )
         }
@@ -2110,6 +2117,8 @@ class MousomiViewModel @Inject constructor(
                 imageGenerationRequested = imageGenerationRequested,
                 activeEditTarget = activeEditTarget,
                 regionOverlayImage = regionOverlayImage,
+                activeProfessionSystemPrompt =
+                  ProfessionCatalog.findById(_uiState.value.activeProfessionId)?.buildSystemPrompt(includeDisclaimer = true),
               )
             )
             .collect { event ->
@@ -3900,7 +3909,11 @@ class MousomiViewModel @Inject constructor(
         return
       } else {
         liveVoiceSessionManager?.onBeginSession(prefs, allowInterrupt)
-        voiceController.interruptSpeakingAndListen(prefs.preferredLanguage)
+        voiceController.playActivationChimeAndGreetThenListen(
+          greetingText = _uiState.value.authSession.spokenActivationGreeting(),
+          preferences = prefs,
+          allowInterrupt = allowInterrupt,
+        )
       }
       _uiState.update {
         it.copy(
@@ -4081,8 +4094,11 @@ class MousomiViewModel @Inject constructor(
       )
     }
     silentRetryCount = 0
-    voiceController.playActivationChime(state.voicePreferences)
-    voiceController.interruptSpeakingAndListen(state.voicePreferences.preferredLanguage)
+    voiceController.playActivationChimeAndGreetThenListen(
+      greetingText = state.authSession.spokenActivationGreeting(),
+      preferences = state.voicePreferences,
+      allowInterrupt = true,
+    )
   }
 
   fun onPauseInlineDictation() {
@@ -4129,11 +4145,69 @@ class MousomiViewModel @Inject constructor(
       geminiLiveVoiceEngine.resumeSession()
       return
     }
-    voiceController.playActivationChime(_uiState.value.voicePreferences)
-    if (_uiState.value.privacyPerformanceConfig.allowVoiceInterruption) {
-      voiceController.interruptSpeakingAndListen(_uiState.value.voicePreferences.preferredLanguage)
-    } else {
-      voiceController.startListening(_uiState.value.voicePreferences.preferredLanguage)
+    val state = _uiState.value
+    voiceController.playActivationChimeAndGreetThenListen(
+      greetingText = state.authSession.spokenActivationGreeting(),
+      preferences = state.voicePreferences,
+      allowInterrupt = state.privacyPerformanceConfig.allowVoiceInterruption,
+    )
+  }
+
+  fun onSelectProfession(professionId: String) {
+    val spec = ProfessionCatalog.findById(professionId) ?: return
+    _uiState.update {
+      it.copy(
+        activeProfessionId = spec.id,
+        statusToastMessage = "Expert Mode active: ${spec.englishTitle}",
+      )
+    }
+  }
+
+  fun onSelectProfessionAndOpenTools(professionId: String) {
+    val spec = ProfessionCatalog.findById(professionId) ?: return
+    _uiState.update {
+      it.copy(
+        activeProfessionId = spec.id,
+        selectedToolProfessionId = spec.id,
+        isDomainToolsSheetOpen = true,
+      )
+    }
+  }
+
+  fun onOpenDomainToolsForProfession(professionId: String) {
+    val spec = ProfessionCatalog.findById(professionId) ?: return
+    _uiState.update {
+      it.copy(
+        selectedToolProfessionId = spec.id,
+        isDomainToolsSheetOpen = true,
+      )
+    }
+  }
+
+  fun onCloseDomainToolsSheet() {
+    _uiState.update { it.copy(isDomainToolsSheetOpen = false) }
+  }
+
+  fun onClearActiveProfession() {
+    _uiState.update {
+      it.copy(
+        activeProfessionId = null,
+        selectedToolProfessionId = null,
+        isDomainToolsSheetOpen = false,
+        statusToastMessage = "Returned to general Mousomi Assistant mode.",
+      )
+    }
+  }
+
+  fun onPrefillProfessionPrompt(professionId: String, prompt: String) {
+    val spec = ProfessionCatalog.findById(professionId) ?: return
+    _uiState.update {
+      it.copy(
+        activeProfessionId = spec.id,
+        isDomainToolsSheetOpen = false,
+        inputText = prompt,
+        shouldRequestComposerFocus = true,
+      )
     }
   }
 
@@ -4640,22 +4714,35 @@ class MousomiViewModel @Inject constructor(
   fun onSelectDiscoveredGeminiModel(modelId: String) {
     val clean = modelId.trim()
     if (clean.isBlank()) return
+    val normalized =
+      if (clean == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID) {
+        _uiState.update {
+          it.copy(
+            imageModelId = clean,
+            selectedModel = AiModelOption.GEMINI_IMAGE_STUDIO,
+            statusToastMessage = "Selected Gemini Image model: $clean",
+          )
+        }
+        persistCurrentSettings()
+        return
+      } else {
+        VerifiedModelCatalog.sanitizeGeminiTextModelId(clean)
+      }
     _uiState.update {
       it.copy(
-        hydrogenBackingModelId = clean,
-        statusToastMessage = "Selected Gemini model: $clean",
+        hydrogenBackingModelId = normalized,
+        statusToastMessage = "Selected Gemini model: $normalized",
       )
     }
     persistCurrentSettings()
   }
 
   fun onSelectDiscoveredGroqModel(modelId: String) {
-    val clean = modelId.trim()
-    if (clean.isBlank()) return
+    val normalized = VerifiedModelCatalog.sanitizeGroqChatModelId(modelId)
     _uiState.update {
       it.copy(
-        groqReasoningModelId = clean,
-        statusToastMessage = "Selected Groq model: $clean",
+        groqReasoningModelId = normalized,
+        statusToastMessage = "Selected Groq model: $normalized",
       )
     }
     persistCurrentSettings()

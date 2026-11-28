@@ -4,9 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
+import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.ToneGenerator
+import android.media.AudioTrack
 import android.os.Build
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -832,17 +837,18 @@ class VoiceController @Inject constructor(
   private val audioSmokeAnalyzer: AudioSmokeAnalyzer? = null,
   private val audioOutputAnalyzer: AudioOutputAnalyzer? = null,
   private val liveVoiceSessionManager: LiveVoiceSessionManager? = null,
+  @ApplicationContext private val context: Context? = null,
 ) {
   constructor(
     sttGateway: SpeechToTextGateway,
     ttsGateway: TextToSpeechGateway,
-  ) : this(sttGateway, ttsGateway, null, null, null)
+  ) : this(sttGateway, ttsGateway, null, null, null, null)
 
   constructor(
     sttGateway: SpeechToTextGateway,
     ttsGateway: TextToSpeechGateway,
     audioSmokeAnalyzer: AudioSmokeAnalyzer?,
-  ) : this(sttGateway, ttsGateway, audioSmokeAnalyzer, null, null)
+  ) : this(sttGateway, ttsGateway, audioSmokeAnalyzer, null, null, null)
 
   private val _voiceState = MutableStateFlow<VoiceState>(VoiceState.Idle)
   val voiceState: StateFlow<VoiceState> = _voiceState.asStateFlow()
@@ -1000,11 +1006,126 @@ class VoiceController @Inject constructor(
 
   fun playActivationChime(preferences: VoicePreferences) {
     if (!preferences.activationSoundEnabled) return
+    val am = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    if (am != null && am.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
     runCatching {
-      val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 48)
-      tg.startTone(ToneGenerator.TONE_PROP_ACK, 95)
-      Handler(Looper.getMainLooper()).postDelayed({ runCatching { tg.release() } }, 160L)
+      val sampleRate = 22050
+      val durationSec = 0.145
+      val sampleCount = (sampleRate * durationSec).toInt()
+      val pcm = ShortArray(sampleCount)
+      val f1 = 587.33 // D5
+      val f2 = 880.0  // A5
+      val f3 = 1174.66 // D6 shimmer
+      val attackSamples = (sampleRate * 0.012).toInt().coerceAtLeast(1)
+      for (i in 0 until sampleCount) {
+        val t = i.toDouble() / sampleRate
+        val attackEnv =
+          if (i < attackSamples) {
+            val x = i.toDouble() / attackSamples
+            sin(x * (PI / 2.0)).let { it * it }
+          } else {
+            1.0
+          }
+        val decayEnv = exp(-14.0 * t)
+        val env = attackEnv * decayEnv
+        val sampleVal =
+          (0.46 * sin(2.0 * PI * f1 * t) +
+            0.34 * sin(2.0 * PI * f2 * t) +
+            0.20 * sin(2.0 * PI * f3 * t)) * env
+        pcm[i] = (sampleVal * Short.MAX_VALUE * 0.55).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+      }
+
+      val track =
+        AudioTrack.Builder()
+          .setAudioAttributes(
+            AudioAttributes.Builder()
+              .setUsage(AudioAttributes.USAGE_ASSISTANT)
+              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+              .build()
+          )
+          .setAudioFormat(
+            AudioFormat.Builder()
+              .setSampleRate(sampleRate)
+              .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+              .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+              .build()
+          )
+          .setBufferSizeInBytes(pcm.size * 2)
+          .setTransferMode(AudioTrack.MODE_STATIC)
+          .build()
+
+      track.write(pcm, 0, pcm.size)
+      track.play()
+      Handler(Looper.getMainLooper()).postDelayed(
+        {
+          runCatching { track.stop() }
+          runCatching { track.release() }
+        },
+        240L,
+      )
     }
+  }
+
+  fun playActivationChimeAndGreetThenListen(
+    greetingText: String,
+    preferences: VoicePreferences,
+    allowInterrupt: Boolean = true,
+  ) {
+    playActivationChime(preferences)
+    val cleanGreeting = greetingText.trim()
+    if (cleanGreeting.isEmpty()) {
+      if (allowInterrupt) interruptSpeakingAndListen(preferences.preferredLanguage)
+      else startListening(preferences.preferredLanguage)
+      return
+    }
+    sttGateway.stopListening()
+    audioSmokeAnalyzer?.stopCapture()
+    val handedOff = AtomicBoolean(false)
+    val mainHandler = Handler(Looper.getMainLooper())
+    val fallbackRunnable = Runnable {
+      if (handedOff.compareAndSet(false, true)) {
+        _ttsSpeechEnergy.value = 0f
+        _audioRmsNormalized.value = 0f
+        audioOutputAnalyzer?.stopMonitoring()
+        _voiceState.value = VoiceState.Idle
+        startListening(preferences.preferredLanguage)
+      }
+    }
+    mainHandler.postDelayed(fallbackRunnable, 1750L)
+
+    _ttsSpeechEnergy.value = 0.35f
+    _voiceState.value = VoiceState.Speaking("activation_greeting")
+    audioOutputAnalyzer?.startMonitoring(0)
+    ttsGateway.speak(
+      messageId = "activation_greeting",
+      text = cleanGreeting,
+      preferences = preferences,
+      onStart = { id ->
+        if (!handedOff.get()) {
+          _voiceState.value = VoiceState.Speaking(id)
+        }
+      },
+      onDone = {
+        mainHandler.removeCallbacks(fallbackRunnable)
+        if (handedOff.compareAndSet(false, true)) {
+          _ttsSpeechEnergy.value = 0f
+          _audioRmsNormalized.value = 0f
+          audioOutputAnalyzer?.stopMonitoring()
+          _voiceState.value = VoiceState.Idle
+          startListening(preferences.preferredLanguage)
+        }
+      },
+      onError = {
+        mainHandler.removeCallbacks(fallbackRunnable)
+        if (handedOff.compareAndSet(false, true)) {
+          _ttsSpeechEnergy.value = 0f
+          _audioRmsNormalized.value = 0f
+          audioOutputAnalyzer?.stopMonitoring()
+          _voiceState.value = VoiceState.Idle
+          startListening(preferences.preferredLanguage)
+        }
+      },
+    )
   }
 
   fun resetState() {

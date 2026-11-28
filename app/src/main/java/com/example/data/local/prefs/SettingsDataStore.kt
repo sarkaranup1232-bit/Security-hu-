@@ -194,17 +194,14 @@ class SettingsDataStore @Inject constructor(
         ),
       selectedModelOptionName = prefs[Keys.SELECTED_MODEL_OPTION] ?: "MOUSOMI_AUTO",
       hydrogenBackingModelId =
-        prefs[Keys.HYDROGEN_BACKING_MODEL_ID]?.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID }
-          ?: VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID,
+        VerifiedModelCatalog.sanitizeGeminiTextModelId(prefs[Keys.HYDROGEN_BACKING_MODEL_ID]),
       groqReasoningModelId =
-        prefs[Keys.GROQ_REASONING_MODEL_ID]?.ifBlank { VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID }
-          ?: VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID,
+        VerifiedModelCatalog.sanitizeGroqChatModelId(prefs[Keys.GROQ_REASONING_MODEL_ID]),
       groqHelperGuardModelId =
-        prefs[Keys.GROQ_HELPER_GUARD_MODEL_ID]?.ifBlank { VerifiedModelCatalog.DEFAULT_GROQ_HELPER_MODEL_ID }
-          ?: VerifiedModelCatalog.DEFAULT_GROQ_HELPER_MODEL_ID,
-      imageModelId =
-        prefs[Keys.IMAGE_MODEL_ID]?.ifBlank { VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID }
-          ?: VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID,
+        VerifiedModelCatalog.sanitizeGroqChatModelId(
+          prefs[Keys.GROQ_HELPER_GUARD_MODEL_ID] ?: VerifiedModelCatalog.GROQ_LLAMA_8B_ID
+        ),
+      imageModelId = VerifiedModelCatalog.sanitizeImageModelId(prefs[Keys.IMAGE_MODEL_ID]),
       externalSearchUrl = prefs[Keys.EXTERNAL_SEARCH_URL].orEmpty(),
       externalSearchApiKey =
         cryptoManager.decryptIfEncrypted(prefs[Keys.EXTERNAL_SEARCH_API_KEY].orEmpty()),

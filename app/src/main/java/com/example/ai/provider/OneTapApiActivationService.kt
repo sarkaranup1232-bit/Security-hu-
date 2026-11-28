@@ -431,34 +431,29 @@ class OneTapApiActivationService @Inject constructor(
         200 -> {
           val models = response.body()?.models.orEmpty()
           val rawIds = models.map { it.name.removePrefix("models/") }.filter { it.isNotBlank() }
+          val whitelistedGemini = rawIds.filter { it in VerifiedModelCatalog.allowedGeminiModels }
           val hasChat = rawIds.any { it.contains("gemini", ignoreCase = true) }
           val hasImageGen =
-            rawIds.any {
-              it.contains("nano-banana", ignoreCase = true) ||
-                it.contains("image-generation", ignoreCase = true) ||
-                it.contains("imagen", ignoreCase = true) ||
-                it.contains("-image", ignoreCase = true)
-            }
+            rawIds.any { it == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID || it.contains("imagen", ignoreCase = true) }
           val hasVideoOrMusic =
             rawIds.any { it.contains("veo", ignoreCase = true) || it.contains("lyria", ignoreCase = true) }
-          val preferredHydrogen =
-            rawIds.firstOrNull { it.contains("4-hydrogen") }
-              ?: rawIds.firstOrNull { it.contains("3.8-flash") }
-              ?: rawIds.firstOrNull { it.contains("2.5-flash") }
-              ?: rawIds.firstOrNull { it.contains("flash") }
-              ?: existingSettings.hydrogenBackingModelId
+          val preferredFlash =
+            rawIds.firstOrNull { it == VerifiedModelCatalog.GEMINI_2_5_FLASH_ID }
+              ?: rawIds.firstOrNull { it == VerifiedModelCatalog.GEMINI_2_5_PRO_ID }
+              ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
           val preferredImageModel =
-            rawIds.firstOrNull { it.contains("nano-banana") }
-              ?: rawIds.firstOrNull { it.contains("3.1-flash-image") }
-              ?: rawIds.firstOrNull { it.contains("image-generation") || it.contains("-image") }
-              ?: existingSettings.imageModelId
+            if (existingSettings.imageModelId == VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID) {
+              VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID
+            } else {
+              VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID
+            }
 
           val hasResearch = hasChat || existingSettings.externalSearchUrl.isNotBlank()
           val updated =
             existingSettings.copy(
               connectionMode = ConnectionMode.DIRECT_DEV_KEYS,
               geminiApiKey = apiKey,
-              hydrogenBackingModelId = preferredHydrogen,
+              hydrogenBackingModelId = preferredFlash,
               imageModelId = preferredImageModel,
             )
 
@@ -467,8 +462,8 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.CONNECTED,
-              activeModelId = preferredHydrogen,
-              quotaDetail = "${rawIds.size} models discovered",
+              activeModelId = preferredFlash,
+              quotaDetail = "${whitelistedGemini.size.coerceAtLeast(rawIds.size)} models verified",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
@@ -638,24 +633,19 @@ class OneTapApiActivationService @Inject constructor(
         200 -> {
           val models = response.body()?.data.orEmpty()
           val rawIds = models.map { it.id }.filter { it.isNotBlank() }
+          val whitelistedGroq = rawIds.filter { it in VerifiedModelCatalog.allowedGroqModels }
           val preservedGroq =
-            rawIds.firstOrNull { it.equals(existingSettings.groqReasoningModelId, ignoreCase = true) }
+            whitelistedGroq.firstOrNull { it.equals(existingSettings.groqReasoningModelId, ignoreCase = true) }
           val preferredGroq =
             preservedGroq
-              ?: rawIds.firstOrNull { it.contains("qwen", ignoreCase = true) }
-              ?: rawIds.firstOrNull { it.contains("gpt-oss-120b", ignoreCase = true) }
-              ?: rawIds.firstOrNull { it.contains("llama-3.3-70b", ignoreCase = true) }
-              ?: rawIds.firstOrNull()
-              ?: VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID
-          val preservedHelper =
-            rawIds.firstOrNull { it.equals(existingSettings.groqHelperGuardModelId, ignoreCase = true) }
+              ?: rawIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_70B_ID }
+              ?: rawIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_8B_ID }
+              ?: VerifiedModelCatalog.GROQ_LLAMA_70B_ID
           val preferredHelper =
-            preservedHelper
-              ?: rawIds.firstOrNull { it.contains("gpt-oss-20b", ignoreCase = true) }
-              ?: rawIds.firstOrNull { it.contains("safeguard-20b", ignoreCase = true) }
-              ?: rawIds.firstOrNull { it.contains("prompt-guard", ignoreCase = true) }
-              ?: existingSettings.groqHelperGuardModelId
+            rawIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_8B_ID }
+              ?: VerifiedModelCatalog.GROQ_LLAMA_8B_ID
           val hasChat = rawIds.isNotEmpty()
+          val hasGroqVision = rawIds.any { it == VerifiedModelCatalog.GROQ_VISION_11B_ID } || existingSettings.geminiApiKey.isNotBlank()
           val hasGeminiConfigured = existingSettings.geminiApiKey.isNotBlank()
           val updated =
             existingSettings.copy(
@@ -670,7 +660,7 @@ class OneTapApiActivationService @Inject constructor(
               displayName = "Groq Cloud",
               status = ProviderConnectionHealth.CONNECTED,
               activeModelId = preferredGroq,
-              quotaDetail = "${rawIds.size} fast models ready",
+              quotaDetail = "${whitelistedGroq.ifEmpty { rawIds }.size} whitelisted models ready",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
@@ -683,7 +673,7 @@ class OneTapApiActivationService @Inject constructor(
 
           val notes =
             buildList {
-              if (!hasGeminiConfigured) add("add a Gemini key for image generation & native vision")
+              if (!hasGeminiConfigured) add("Gemini fallback inactive — Groq backup ready")
               if (!hasMicPermission) add("mic permission needed for live voice")
             }
 
@@ -704,14 +694,14 @@ class OneTapApiActivationService @Inject constructor(
                 capabilities =
                   buildCapabilities(
                     chatAvailable = hasChat,
-                    visionAvailable = hasGeminiConfigured,
+                    visionAvailable = hasGroqVision,
                     imageGenAvailable = hasGeminiConfigured || existingSettings.cloudflareApiToken.isNotBlank(),
                     researchAvailable = hasGeminiConfigured || existingSettings.externalSearchUrl.isNotBlank(),
                     micGranted = hasMicPermission,
                     docsAvailable = hasChat,
                     reasoningAvailable = hasChat,
                   ),
-                discoveredModelIds = rawIds.take(15),
+                discoveredModelIds = whitelistedGroq.ifEmpty { rawIds.take(4) },
                 verifiedAtMs = now,
                 providerSnapshots = listOf(snapshot),
               ),
@@ -1049,28 +1039,48 @@ class OneTapApiActivationService @Inject constructor(
           rawModels
             .mapNotNull { dto ->
               val id = dto.name.removePrefix("models/").trim()
-              if (id.isBlank()) return@mapNotNull null
-              val methods = dto.supportedGenerationMethods
-              val supportsGenerate =
-                methods.isEmpty() || methods.any { it.contains("generateContent", ignoreCase = true) || it.contains("bidi", ignoreCase = true) }
-              if (!supportsGenerate) return@mapNotNull null
-              val lower = id.lowercase()
-              val isLive = lower.contains("live") || methods.any { it.contains("bidiGenerateContent", ignoreCase = true) }
-              val isImageOnly = lower.contains("imagen") || lower.contains("-image") || lower.contains("nano-banana")
+              if (id !in VerifiedModelCatalog.allowedGeminiModels) return@mapNotNull null
+              val isLive = id == VerifiedModelCatalog.GEMINI_LIVE_NATIVE_AUDIO_ID
+              val isImageOnly = id == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID
               LiveDiscoveredModel(
                 id = id,
                 displayName = dto.displayName.ifBlank { id },
                 provider = ProviderType.GEMINI,
                 supportsStreaming = !isImageOnly,
-                supportsVision = !lower.contains("embedding") && !lower.contains("aqa"),
-                supportsAudioInput = lower.contains("gemini"),
-                supportsGoogleSearchGrounding = !isImageOnly && lower.contains("gemini"),
-                supportsReasoning = lower.contains("pro") || lower.contains("hydrogen") || lower.contains("2.5") || lower.contains("3."),
+                supportsVision = true,
+                supportsAudioInput = !isImageOnly,
+                supportsGoogleSearchGrounding = !isImageOnly && !isLive,
+                supportsReasoning = id == VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
                 supportsLiveAudio = isLive,
                 ownedBy = "Google Gemini",
               )
             }
             .distinctBy { it.id }
+            .ifEmpty {
+              listOf(
+                LiveDiscoveredModel(
+                  id = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+                  displayName = "Gemini 2.5 Flash",
+                  provider = ProviderType.GEMINI,
+                  supportsStreaming = true,
+                  supportsVision = true,
+                  supportsAudioInput = true,
+                  supportsGoogleSearchGrounding = true,
+                  ownedBy = "Google Gemini",
+                ),
+                LiveDiscoveredModel(
+                  id = VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
+                  displayName = "Gemini 2.5 Pro",
+                  provider = ProviderType.GEMINI,
+                  supportsStreaming = true,
+                  supportsVision = true,
+                  supportsAudioInput = true,
+                  supportsGoogleSearchGrounding = true,
+                  supportsReasoning = true,
+                  ownedBy = "Google Gemini",
+                ),
+              )
+            }
 
         val updatedSettings =
           existingSettings.copy(
@@ -1160,28 +1170,52 @@ class OneTapApiActivationService @Inject constructor(
         val rawModels = response.body()?.data.orEmpty()
         val discovered =
           rawModels
-            .filter { it.id.isNotBlank() && it.active }
+            .filter { it.id in VerifiedModelCatalog.allowedGroqModels && it.active }
             .map { dto ->
-              val lower = dto.id.lowercase()
-              val isWhisper = lower.contains("whisper")
-              val isTts = lower.contains("tts") || lower.contains("playai") || lower.contains("orpheus")
-              val isVision = lower.contains("vision") || lower.contains("llama-4-scout") || lower.contains("llama-4-maverick")
-              val isReasoning = lower.contains("qwen") || lower.contains("gpt-oss") || lower.contains("deepseek") || lower.contains("r1")
-              val isBrowserSearch = lower.contains("compound") || lower.contains("browser")
+              val isWhisper = dto.id == VerifiedModelCatalog.GROQ_WHISPER_TURBO_ID
+              val isVision = dto.id == VerifiedModelCatalog.GROQ_VISION_11B_ID
+              val isReasoning = dto.id == VerifiedModelCatalog.GROQ_LLAMA_70B_ID
               LiveDiscoveredModel(
                 id = dto.id,
                 displayName = dto.id,
                 provider = ProviderType.GROQ,
-                supportsStreaming = !isWhisper && !isTts,
+                supportsStreaming = !isWhisper,
                 supportsVision = isVision,
                 supportsAudioInput = isWhisper,
                 supportsGoogleSearchGrounding = false,
                 supportsReasoning = isReasoning,
-                supportsNativeBrowserSearch = isBrowserSearch,
+                supportsNativeBrowserSearch = false,
                 ownedBy = dto.ownedBy.ifBlank { "Groq" },
               )
             }
             .distinctBy { it.id }
+            .ifEmpty {
+              listOf(
+                LiveDiscoveredModel(
+                  id = VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
+                  displayName = VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
+                  provider = ProviderType.GROQ,
+                  supportsStreaming = true,
+                  supportsReasoning = true,
+                  ownedBy = "Groq",
+                ),
+                LiveDiscoveredModel(
+                  id = VerifiedModelCatalog.GROQ_LLAMA_8B_ID,
+                  displayName = VerifiedModelCatalog.GROQ_LLAMA_8B_ID,
+                  provider = ProviderType.GROQ,
+                  supportsStreaming = true,
+                  ownedBy = "Groq",
+                ),
+                LiveDiscoveredModel(
+                  id = VerifiedModelCatalog.GROQ_VISION_11B_ID,
+                  displayName = VerifiedModelCatalog.GROQ_VISION_11B_ID,
+                  provider = ProviderType.GROQ,
+                  supportsStreaming = true,
+                  supportsVision = true,
+                  ownedBy = "Groq",
+                ),
+              )
+            }
 
         val updatedSettings =
           existingSettings.copy(

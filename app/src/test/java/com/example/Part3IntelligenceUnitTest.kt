@@ -67,17 +67,17 @@ class Part3IntelligenceUnitTest {
   private val sourceVerifier = SourceVerifier(securityValidator)
 
   @Test
-  fun `model catalog exposes exactly seven verified selectable models`() {
+  fun `model catalog exposes seven selectable whitelisted slots`() {
     val models = VerifiedModelCatalog.sevenSelectableModels
     assertEquals(7, models.size)
     assertEquals(
       listOf(
-        "Gemini 4 Hydrogen",
-        "Gemini Image Studio",
-        "Gemini Flash-Lite",
+        "Gemini 2.5 Flash",
+        "Gemini 2.5 Flash Image",
+        "Gemini 2.5 Pro",
         "Gemini Live Audio",
-        "Groq High-Speed Reasoning",
-        "Groq Ultra-Fast Helper & Guard",
+        "Groq Llama 3.3 70B Versatile",
+        "Groq Llama 3.1 8B Instant",
         "Mousomi Auto",
       ),
       models.map { it.displayName },
@@ -85,7 +85,7 @@ class Part3IntelligenceUnitTest {
   }
 
   @Test
-  fun `model router routes Gemini 4 Hydrogen default and custom backing IDs with failover`() {
+  fun `model router sanitizes unlisted backing IDs to exact whitelisted models with failover`() {
     val router = DefaultModelRouter()
     val settings =
       AppSettings(
@@ -95,7 +95,7 @@ class Part3IntelligenceUnitTest {
         groqReasoningModelId = "qwen/qwen3.8-27b",
       )
 
-    val hydrogenRoute =
+    val primaryRoute =
       router.route(
         prompt = "Explain distributed consensus algorithms",
         hasImages = false,
@@ -103,9 +103,9 @@ class Part3IntelligenceUnitTest {
         requestedModelId = VerifiedModelCatalog.HYDROGEN_SLOT_ID,
         settings = settings,
       ).getOrThrow()
-    assertEquals("Gemini 4 Hydrogen", hydrogenRoute.selectedModel.displayName)
-    assertEquals("gemini-2.5-flash-preview-05-20", hydrogenRoute.selectedModel.id)
-    assertEquals(ProviderType.GEMINI, hydrogenRoute.selectedModel.provider)
+    assertEquals("Gemini 2.5 Flash", primaryRoute.selectedModel.displayName)
+    assertEquals("gemini-2.5-flash", primaryRoute.selectedModel.id)
+    assertEquals(ProviderType.GEMINI, primaryRoute.selectedModel.provider)
 
     val groqRoute =
       router.route(
@@ -115,7 +115,8 @@ class Part3IntelligenceUnitTest {
         requestedModelId = VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID,
         settings = settings,
       ).getOrThrow()
-    assertEquals("Groq High-Speed Reasoning", groqRoute.selectedModel.displayName)
+    assertEquals("Groq Llama 3.3 70B Versatile", groqRoute.selectedModel.displayName)
+    assertEquals("llama-3.3-70b-versatile", groqRoute.selectedModel.id)
     assertEquals(ProviderType.GROQ, groqRoute.selectedModel.provider)
 
     // Graceful failover when Groq key is missing but user picked Groq Reasoning

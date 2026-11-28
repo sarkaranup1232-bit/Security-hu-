@@ -159,6 +159,7 @@ interface VoiceInteractionEntryPoint {
   fun accessibilityAgentController(): AccessibilityAgentController
   fun hotwordCapabilityManager(): HotwordCapabilityManager
   fun preferenceConfirmationManager(): PreferenceConfirmationManager
+  fun optionalAuthGateway(): com.example.domain.auth.OptionalAuthGateway
 }
 
 /**
@@ -1014,7 +1015,11 @@ class MousomiAssistantSession(
           settings.voicePreferences,
           settings.privacyPerformanceConfig.allowVoiceInterruption,
         )
-        ep.voiceController().interruptSpeakingAndListen(settings.voicePreferences.preferredLanguage)
+        ep.voiceController().playActivationChimeAndGreetThenListen(
+          greetingText = ep.optionalAuthGateway().getCurrentSession().spokenActivationGreeting(),
+          preferences = settings.voicePreferences,
+          allowInterrupt = settings.privacyPerformanceConfig.allowVoiceInterruption,
+        )
       }
     }
   }
@@ -1119,8 +1124,11 @@ class MousomiAssistantSession(
     val ep = entryPoint
     sessionScope.launch {
       val settings = ep.settingsRepository().getSettingsSnapshot()
-      ep.voiceController().playActivationChime(settings.voicePreferences)
-      ep.voiceController().interruptSpeakingAndListen(settings.voicePreferences.preferredLanguage)
+      ep.voiceController().playActivationChimeAndGreetThenListen(
+        greetingText = ep.optionalAuthGateway().getCurrentSession().spokenActivationGreeting(),
+        preferences = settings.voicePreferences,
+        allowInterrupt = true,
+      )
     }
   }
 
@@ -1370,9 +1378,17 @@ class MousomiAssistantSession(
             if (payloads.isNotEmpty()) {
               "Analyze this selected screen region: accurately extract any visible text, codes, prices, or UI elements and explain clearly."
             } else {
-              prompt
+              ""
             }
           }
+        if (effectivePrompt.isBlank() && payloads.isEmpty()) {
+          isGeneratingState = false
+          val msg = "Could not capture the selected screen region. Please try drawing again or type a question."
+          responsePhaseState = AiResponseState.Error(msg)
+          statusBannerState = msg
+          assistantResponseState = msg
+          return@launch
+        }
         val req =
           OrchestrationRequest(
             conversationId = "assistant_session",
@@ -1447,7 +1463,7 @@ class MousomiAssistantSession(
           }
         }
         if (isGeneratingState && assistantResponseState.isBlank() && statusBannerState.isNullOrBlank()) {
-          statusBannerState = "Unable to complete visual analysis. Verify your Gemini API key in Settings."
+          statusBannerState = "Unable to complete visual analysis. Verify your Gemini or Groq API key in Settings."
         }
       } catch (ce: CancellationException) {
         responsePhaseState = AiResponseState.Cancelled

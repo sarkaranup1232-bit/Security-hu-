@@ -118,6 +118,7 @@ class MousomiAssistActivity : ComponentActivity() {
   @Inject lateinit var accessibilityAgentController: AccessibilityAgentController
   @Inject lateinit var preferenceConfirmationManager: PreferenceConfirmationManager
   @Inject lateinit var screenshotCaptureManager: ScreenshotCaptureManager
+  @Inject lateinit var authGateway: com.example.domain.auth.OptionalAuthGateway
   @Inject lateinit var smartCropEngine: SmartCropEngine
   @Inject lateinit var imageAttachmentManager: ImageAttachmentManager
   @Inject lateinit var selectionGeometryEngine: SelectionGeometryEngine
@@ -506,8 +507,11 @@ class MousomiAssistActivity : ComponentActivity() {
   private fun startFallbackDictation() {
     lifecycleScope.launch {
       val settings = settingsRepository.getSettingsSnapshot()
-      voiceController.playActivationChime(settings.voicePreferences)
-      voiceController.interruptSpeakingAndListen(settings.voicePreferences.preferredLanguage)
+      voiceController.playActivationChimeAndGreetThenListen(
+        greetingText = authGateway.getCurrentSession().spokenActivationGreeting(),
+        preferences = settings.voicePreferences,
+        allowInterrupt = true,
+      )
     }
   }
 
@@ -540,7 +544,11 @@ class MousomiAssistActivity : ComponentActivity() {
           settings.voicePreferences,
           settings.privacyPerformanceConfig.allowVoiceInterruption,
         )
-        voiceController.interruptSpeakingAndListen(settings.voicePreferences.preferredLanguage)
+        voiceController.playActivationChimeAndGreetThenListen(
+          greetingText = authGateway.getCurrentSession().spokenActivationGreeting(),
+          preferences = settings.voicePreferences,
+          allowInterrupt = settings.privacyPerformanceConfig.allowVoiceInterruption,
+        )
       }
     }
   }
@@ -770,7 +778,7 @@ class MousomiAssistActivity : ComponentActivity() {
           }
         }
         if (isGeneratingState && assistantResponseState.isBlank() && statusBannerState.isNullOrBlank()) {
-          statusBannerState = "Unable to complete analysis. Verify your Gemini API key in Settings."
+          statusBannerState = "Unable to complete analysis. Verify your Gemini or Groq API key in Settings."
         }
       } catch (ce: CancellationException) {
         responsePhaseState = AiResponseState.Cancelled

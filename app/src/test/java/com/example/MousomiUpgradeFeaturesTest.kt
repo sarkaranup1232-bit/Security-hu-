@@ -39,13 +39,13 @@ class MousomiUpgradeFeaturesTest {
     val femaleJson =
       JSONObject(
         LiveConnectionManager.buildBidiSetupPayloadJson(
-          modelId = "gemini-3.1-flash-live-preview",
+          modelId = "gemini-2.5-flash-native-audio-preview-12-2025",
           preferences = VoicePreferences(voiceGender = VoiceGender.FEMALE, ttsPersonaId = "kore"),
           systemInstruction = "Be concise.",
         )
       )
     val femaleSetup = femaleJson.getJSONObject("setup")
-    assertEquals("models/gemini-3.1-flash-live-preview", femaleSetup.getString("model"))
+    assertEquals("models/gemini-2.5-flash-native-audio-preview-12-2025", femaleSetup.getString("model"))
     val femaleVoice =
       femaleSetup
         .getJSONObject("generationConfig")
@@ -223,7 +223,7 @@ class MousomiUpgradeFeaturesTest {
   }
 
   @Test
-  fun `DefaultModelRouter and AudioIntelligenceEngine resolve Gemini 4 Carbon Neon Hydrogen FlashLite and Transcribe 3_5`() {
+  fun `DefaultModelRouter and AudioIntelligenceEngine resolve exact whitelisted Gemini 2_5 Flash and Pro models`() {
     val settings = com.example.domain.model.AppSettings(geminiApiKey = "AIza-test-key")
     val router = com.example.domain.router.DefaultModelRouter()
 
@@ -236,7 +236,7 @@ class MousomiUpgradeFeaturesTest {
         settings = settings,
         operatingMode = com.example.domain.model.OperatingMode.ANALYSIS_THINK,
       ).getOrThrow()
-    assertEquals("gemini-4-carbon", deepDecision.selectedModel.id)
+    assertEquals("gemini-2.5-pro", deepDecision.selectedModel.id)
 
     val taskDecision =
       router.routeWithOperatingMode(
@@ -247,7 +247,7 @@ class MousomiUpgradeFeaturesTest {
         settings = settings,
         operatingMode = com.example.domain.model.OperatingMode.TASK_MODE,
       ).getOrThrow()
-    assertEquals("gemini-4-neon", taskDecision.selectedModel.id)
+    assertEquals("gemini-2.5-flash", taskDecision.selectedModel.id)
 
     val fastDecision =
       router.route(
@@ -257,14 +257,14 @@ class MousomiUpgradeFeaturesTest {
         requestedModelId = com.example.domain.model.VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
         settings = settings,
       ).getOrThrow()
-    assertEquals("gemini-3.1-flash-lite", fastDecision.selectedModel.id)
+    assertEquals("gemini-2.5-pro", fastDecision.selectedModel.id)
 
     val transcribeModel =
       com.example.multimodal.audio.AudioIntelligenceEngine.selectAudioTranscriptionModel(
         com.example.domain.model.VerifiedModelCatalog.createHydrogenSpec(),
         settings,
       )
-    assertEquals("gemini-3.5-transcribe", transcribeModel)
+    assertEquals("gemini-2.5-flash", transcribeModel)
   }
 
   @Test

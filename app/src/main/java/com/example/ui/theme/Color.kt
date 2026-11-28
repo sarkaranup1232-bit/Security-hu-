@@ -20,7 +20,7 @@ val AvatarOrange = Color(0xFFDF5C00)
 val GeminiTextWhite = Color(0xFFF3F4F6)
 val GeminiTextMuted = Color(0xFF9EA4B0)
 
-// "HACKER" & Sparkle Gradient Stops
+// Greeting & Sparkle Gradient Stops
 val GradientBlue = Color(0xFF3399FF)
 val GradientPurple = Color(0xFF8B5CF6)
 val GradientPink = Color(0xFFEC4899)

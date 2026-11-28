@@ -209,8 +209,10 @@ class ExampleRobolectricTest {
       }
     }
 
-    composeRule.onNodeWithText("The mic is yours,").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithText("HACKER").performScrollTo().assertIsDisplayed()
+    composeRule.onNodeWithText("The mic is yours").performScrollTo().assertIsDisplayed()
+    composeRule.onAllNodesWithText("HACKER").fetchSemanticsNodes().let { nodes ->
+      org.junit.Assert.assertTrue("HACKER placeholder must not appear", nodes.isEmpty())
+    }
     composeRule.onNodeWithText("Spark a story idea from my experiences").performScrollTo().assertIsDisplayed()
     composeRule.onNodeWithText("Create engaging video captions").performScrollTo().assertIsDisplayed()
     composeRule.onNodeWithText("Make a cutout phone wallpaper").performScrollTo().assertIsDisplayed()
@@ -225,7 +227,7 @@ class ExampleRobolectricTest {
     composeRule.onNodeWithTag("chat_messages_list").performScrollToIndex(0)
     composeRule.onNodeWithTag("inline_image_preview_bubble").assertIsDisplayed()
     composeRule.onNodeWithTag("chat_messages_list").performScrollToIndex(1)
-    composeRule.onNodeWithText("Gemini 2.5 Flash • 22 tok").assertIsDisplayed()
+    composeRule.onNodeWithText("Gemini 2.5 Flash • 22 tok").performScrollTo().assertIsDisplayed()
   }
 
   @Test
