@@ -63,8 +63,26 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import com.example.core.edge.EdgeLightStateMapper
+import com.example.core.location.LiveLocationAgent
 import com.example.core.screen.ScreenRecordingManager
 import com.example.core.screen.ScreenRecordingPhase
 import com.example.core.voice.VoiceState
@@ -84,6 +102,8 @@ import com.example.ui.components.ScreenSelectionOverlay
 import com.example.ui.components.geminiBackgroundGlow
 import com.example.ui.model.MousomiUiState
 import com.example.ui.model.SuggestionItem
+import com.example.ui.theme.NeonCyan
+import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.WarmAmber
 import com.example.ui.viewmodel.MousomiViewModel
 import java.util.Calendar
@@ -106,6 +126,7 @@ fun MainChatScreen(
   onNavigateToAssistantHub: (Int) -> Unit = {},
   onNavigateToLens: () -> Unit = {},
   onNavigateToImageStudio: () -> Unit = {},
+  onNavigateToMediaStudio: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -126,6 +147,13 @@ fun MainChatScreen(
     if (uiState.pendingNavigateToImageStudio) {
       viewModel.onConsumeNavigateToImageStudio()
       onNavigateToImageStudio()
+    }
+  }
+
+  LaunchedEffect(uiState.pendingNavigateToMediaStudio) {
+    if (uiState.pendingNavigateToMediaStudio) {
+      viewModel.onConsumeNavigateToMediaStudio()
+      onNavigateToMediaStudio()
     }
   }
 
@@ -264,6 +292,65 @@ fun MainChatScreen(
       viewModel.onAudioPermissionResult(granted)
     }
 
+  val liveCameraPermissionLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+      viewModel.onRefreshPermissions()
+      if (granted) {
+        viewModel.onToggleLiveCameraPip(true)
+      } else {
+        coroutineScope.launch {
+          snackbarHostState.showSnackbar("Camera permission denied. Enable it to use Live Camera Vision.")
+        }
+      }
+    }
+
+  val onToggleLiveCameraVision: () -> Unit = {
+    if (uiState.isLiveCameraPipVisible) {
+      viewModel.onToggleLiveCameraPip(false)
+    } else {
+      val granted =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+          PackageManager.PERMISSION_GRANTED
+      if (granted) {
+        viewModel.onToggleLiveCameraPip(true)
+      } else {
+        liveCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+      }
+    }
+  }
+
+  var pendingSendOnLocationResult by remember { mutableStateOf(false) }
+  var hasPromptedLocationThisSession by remember { mutableStateOf(false) }
+
+  val locationPermissionLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+      val granted = grants.values.any { it }
+      val shouldSend = pendingSendOnLocationResult
+      pendingSendOnLocationResult = false
+      viewModel.onLocationPermissionResult(granted = granted, pendingSendAfter = shouldSend)
+    }
+
+  val hasAnyLocationPermission: () -> Boolean = {
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+      PackageManager.PERMISSION_GRANTED ||
+      ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+  }
+
+  val requestLocationPermissions: (Boolean) -> Unit = { sendAfter ->
+    pendingSendOnLocationResult = sendAfter
+    locationPermissionLauncher.launch(
+      arrayOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+      )
+    )
+  }
+
   val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
   val edgeParams =
     EdgeLightStateMapper.resolve(
@@ -329,6 +416,10 @@ fun MainChatScreen(
         onOpenLens = {
           coroutineScope.launch { drawerState.close() }
           onNavigateToLens()
+        },
+        onOpenMediaStudio = {
+          coroutineScope.launch { drawerState.close() }
+          onNavigateToMediaStudio()
         },
         historySearchQuery = uiState.historySearchQuery,
         onHistorySearchQueryChanged = viewModel::onHistorySearchQueryChanged,
@@ -461,6 +552,44 @@ fun MainChatScreen(
             }
           }
 
+          if (uiState.showMapsQuickStrip) {
+            MapsGpsQuickStrip(
+              uiState = uiState,
+              onRefreshGps = {
+                if (hasAnyLocationPermission()) {
+                  viewModel.onRefreshOnDemandLocation()
+                } else {
+                  requestLocationPermissions(false)
+                }
+              },
+              onOpenNearby = {
+                val q =
+                  uiState.inputText
+                    .removePrefix("Find nearby places or directions:")
+                    .trim()
+                    .ifBlank { "places nearby" }
+                viewModel.onOpenNearbyPlacesOnMaps(context, q)
+              },
+              onNavigate = {
+                val dest =
+                  uiState.inputText
+                    .removePrefix("Find nearby places or directions:")
+                    .trim()
+                    .ifBlank { "nearest metro station" }
+                viewModel.onNavigateWithGoogleMaps(context, dest)
+              },
+              onShareLocation = {
+                if (hasAnyLocationPermission()) {
+                  viewModel.onShareCurrentLocation(context)
+                } else {
+                  requestLocationPermissions(false)
+                }
+              },
+              onDismiss = viewModel::onDismissMapsQuickStrip,
+              modifier = Modifier.widthIn(max = 760.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+          }
+
           NeonChatComposer(
             composerState = uiState.neonComposerState,
             glowIntensity = uiState.composerGlowIntensity,
@@ -517,7 +646,17 @@ fun MainChatScreen(
                 audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
               }
             },
-            onSendClick = viewModel::onSendMessage,
+            onSendClick = {
+              if (LiveLocationAgent.looksLikeLocationOrMapsRequest(uiState.inputText) &&
+                !hasAnyLocationPermission() &&
+                !hasPromptedLocationThisSession
+              ) {
+                hasPromptedLocationThisSession = true
+                requestLocationPermissions(true)
+              } else {
+                viewModel.onSendMessage()
+              }
+            },
             onStopGeneration = viewModel::onStopGeneration,
             onContextualAction = viewModel::onSelectContextualAction,
             attachedVisualsByUri = uiState.attachedVisualsByUri,
@@ -731,7 +870,14 @@ fun MainChatScreen(
       if (uiState.isMoreToolsSheetOpen) {
         MoreToolsBottomSheet(
           onSelectToolAction = { actionId ->
-            viewModel.onSelectContextualAction(actionId)
+            if (actionId == "maps_gps") {
+              viewModel.onSelectContextualAction(actionId)
+              if (!hasAnyLocationPermission()) {
+                requestLocationPermissions(false)
+              }
+            } else {
+              viewModel.onSelectContextualAction(actionId)
+            }
           },
           onOpenScreenAssistant = {
             viewModel.onToggleMoreToolsSheet(false)
@@ -744,6 +890,10 @@ fun MainChatScreen(
           onStartScreenSelection = {
             viewModel.onToggleMoreToolsSheet(false)
             onRequestStartScreenSelection()
+          },
+          onOpenMediaStudio = {
+            viewModel.onToggleMoreToolsSheet(false)
+            onNavigateToMediaStudio()
           },
           onDismiss = { viewModel.onToggleMoreToolsSheet(false) },
         )
@@ -783,10 +933,7 @@ fun MainChatScreen(
           onTogglePause = viewModel::onTogglePauseLiveVoice,
           onToggleMute = viewModel::onToggleMuteLiveVoice,
           onSendFollowUp = viewModel::onSendLiveFollowUp,
-          onOpenCamera = {
-            viewModel.onToggleGeminiLiveMinimized(true)
-            onRequestCameraCapture()
-          },
+          onOpenCamera = onToggleLiveCameraVision,
           onRunDeepSearch = {
             viewModel.onToggleGeminiLiveMinimized(true)
             viewModel.onSelectContextualAction("deep_research")
@@ -805,6 +952,13 @@ fun MainChatScreen(
               onRequestStopScreenShare = onStopScreenShare,
             )
           },
+          isLiveCameraVisible = uiState.isLiveCameraPipVisible,
+          isLiveCameraFront = uiState.isLiveCameraFront,
+          isLiveCameraTorchEnabled = uiState.isLiveCameraTorchEnabled,
+          onToggleLiveCamera = onToggleLiveCameraVision,
+          onFlipLiveCamera = viewModel::onFlipLiveCamera,
+          onToggleLiveTorch = viewModel::onToggleLiveCameraTorch,
+          onLiveCameraFrameJpeg = viewModel::onSendLiveCameraFrame,
         )
       }
 
@@ -1155,6 +1309,119 @@ fun MainChatScreen(
             }
           }
         }
+      }
+    }
+  }
+}
+
+@Composable
+private fun MapsGpsQuickStrip(
+  uiState: MousomiUiState,
+  onRefreshGps: () -> Unit,
+  onOpenNearby: () -> Unit,
+  onNavigate: () -> Unit,
+  onShareLocation: () -> Unit,
+  onDismiss: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val snap = uiState.latestLocationSnapshot
+  Surface(
+    shape = RoundedCornerShape(18.dp),
+    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.40f)),
+    tonalElevation = 4.dp,
+    modifier = modifier.fillMaxWidth().testTag("maps_gps_quick_strip"),
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Outlined.LocationOn,
+          contentDescription = null,
+          tint = NeonCyan,
+          modifier = Modifier.size(18.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text =
+              when {
+                uiState.isResolvingLocation -> "Locating GPS coordinates…"
+                snap != null -> snap.formattedArea
+                else -> "On-Demand GPS & Google Maps"
+              },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+          Text(
+            text =
+              if (uiState.isMapsAppInstalled) "Google Maps Installed • Ready for turn-by-turn"
+              else "Uses geo / web Maps intent • Grant GPS for nearby accuracy",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        IconButton(
+          onClick = onDismiss,
+          modifier = Modifier.minimumInteractiveComponentSize().size(36.dp).testTag("maps_strip_close"),
+        ) {
+          Icon(
+            imageVector = Icons.Rounded.Close,
+            contentDescription = "Close Maps bar",
+            modifier = Modifier.size(18.dp),
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        AssistChip(
+          onClick = onRefreshGps,
+          label = { Text(if (snap != null) "Refresh GPS" else "Locate Me") },
+          leadingIcon = {
+            Icon(Icons.Outlined.Refresh, contentDescription = null, tint = NeonGreen, modifier = Modifier.size(16.dp))
+          },
+          colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+          modifier = Modifier.testTag("maps_strip_gps_button"),
+        )
+        AssistChip(
+          onClick = onOpenNearby,
+          label = { Text("Nearby") },
+          leadingIcon = {
+            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+          },
+          colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+          modifier = Modifier.testTag("maps_strip_nearby_button"),
+        )
+        AssistChip(
+          onClick = onNavigate,
+          label = { Text("Navigate") },
+          leadingIcon = {
+            Icon(Icons.Outlined.Navigation, contentDescription = null, tint = WarmAmber, modifier = Modifier.size(16.dp))
+          },
+          colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+          modifier = Modifier.testTag("maps_strip_navigate_button"),
+        )
+        AssistChip(
+          onClick = onShareLocation,
+          label = { Text("Share") },
+          leadingIcon = {
+            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+          },
+          colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+          modifier = Modifier.testTag("maps_strip_share_button"),
+        )
       }
     }
   }

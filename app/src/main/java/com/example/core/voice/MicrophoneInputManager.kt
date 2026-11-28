@@ -57,7 +57,7 @@ class MicrophoneInputManager @Inject constructor(
       PackageManager.PERMISSION_GRANTED
 
   /**
-   * Reserves exclusive mic ownership for an external engine (e.g. Firebase LiveSession or
+   * Reserves exclusive mic ownership for an external engine (e.g. Gemini Live WebSocket or
    * Android SpeechRecognizer), immediately closing any active PCM AudioRecord capture first.
    */
   fun acquireExclusiveForExternal(ownerTag: String): Boolean {

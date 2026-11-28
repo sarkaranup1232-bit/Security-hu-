@@ -146,6 +146,40 @@ class VisualQueryProcessor @Inject constructor(
       )
     }
 
+  suspend fun prepareAssistantScreenshotPayload(
+    screenshotCaptureManager: ScreenshotCaptureManager?,
+    smartCropEngine: SmartCropEngine? = null,
+    cropBox: NormBoundingBox? = null,
+  ): PreparedScreenSharePayload? =
+    withContext(Dispatchers.IO) {
+      val capMgr = screenshotCaptureManager ?: return@withContext null
+      val framePath = capMgr.getAssistantSessionScreenshotPath() ?: return@withContext null
+      val finalFilePath =
+        if (cropBox != null && cropBox.isValid() && smartCropEngine != null) {
+          smartCropEngine
+            .cropFromFile(
+              sourceFilePath = framePath,
+              normBox = cropBox,
+              metadata = null,
+              prefix = "assist_crop_",
+            )
+            .getOrNull()
+            ?.file
+            ?.absolutePath
+            ?: framePath
+        } else {
+          framePath
+        }
+      val uriString = Uri.fromFile(File(finalFilePath)).toString()
+      val payload = decodeLocalFilePayload(finalFilePath, uriString) ?: return@withContext null
+      PreparedScreenSharePayload(
+        payload = payload,
+        uriString = uriString,
+        width = payload.width,
+        height = payload.height,
+      )
+    }
+
   private fun decodeLocalFilePayload(
     filePath: String,
     uriString: String,
@@ -153,21 +187,72 @@ class VisualQueryProcessor @Inject constructor(
     runCatching {
       val file = File(filePath)
       if (!file.exists() || file.length() <= 0L) return null
-      val bytes = file.readBytes()
-      val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-      ProcessedImagePayload(
-        uriString = uriString,
+      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+      BitmapFactory.decodeFile(file.absolutePath, bounds)
+      val origW = bounds.outWidth
+      val origH = bounds.outHeight
+      if (origW < 1 || origH < 1) return null
+
+      val maxDim = 1280
+      val rawBytes = file.readBytes()
+      val shouldRecompress =
+        origW > maxDim || origH > maxDim || rawBytes.size > 900_000 || filePath.endsWith(".png", ignoreCase = true)
+
+      val finalBytes: ByteArray
+      val finalW: Int
+      val finalH: Int
+      val mimeType: String
+
+      if (shouldRecompress) {
+        var sampleSize = 1
+        while (origW / (sampleSize * 2) >= maxDim && origH / (sampleSize * 2) >= maxDim) {
+          sampleSize *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+        if (decoded != null) {
+          val scale = minOf(1f, maxDim.toFloat() / maxOf(decoded.width, decoded.height).coerceAtLeast(1))
+          val scaled =
+            if (scale < 0.99f) {
+              val tw = (decoded.width * scale).toInt().coerceAtLeast(1)
+              val th = (decoded.height * scale).toInt().coerceAtLeast(1)
+              android.graphics.Bitmap.createScaledBitmap(decoded, tw, th, true).also {
+                if (it !== decoded) decoded.recycle()
+              }
+            } else {
+              decoded
+            }
+          val out = java.io.ByteArrayOutputStream()
+          scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+          finalW = scaled.width
+          finalH = scaled.height
+          scaled.recycle()
+          finalBytes = out.toByteArray()
+          mimeType = "image/jpeg"
+        } else {
+          finalBytes = rawBytes
+          finalW = origW
+          finalH = origH
+          mimeType = "image/jpeg"
+        }
+      } else {
+        finalBytes = rawBytes
+        finalW = origW
+        finalH = origH
         mimeType =
           when {
-            filePath.endsWith(".png", ignoreCase = true) -> "image/png"
             filePath.endsWith(".webp", ignoreCase = true) -> "image/webp"
             else -> "image/jpeg"
-          },
-        base64Data = Base64.encodeToString(bytes, Base64.NO_WRAP),
-        width = opts.outWidth.coerceAtLeast(1),
-        height = opts.outHeight.coerceAtLeast(1),
-        byteSize = bytes.size,
+          }
+      }
+
+      ProcessedImagePayload(
+        uriString = uriString,
+        mimeType = mimeType,
+        base64Data = Base64.encodeToString(finalBytes, Base64.NO_WRAP),
+        width = finalW.coerceAtLeast(1),
+        height = finalH.coerceAtLeast(1),
+        byteSize = finalBytes.size,
       )
     }.getOrNull()
 }

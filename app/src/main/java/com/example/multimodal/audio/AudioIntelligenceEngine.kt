@@ -1,6 +1,5 @@
 package com.example.multimodal.audio
 
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.ai.provider.AiChatRequest
 import com.example.ai.provider.AiProvider
 import com.example.ai.provider.AiStreamEvent
@@ -22,6 +21,7 @@ import com.example.domain.model.AudioAnalysisResult
 import com.example.domain.model.AudioTranscriptSegment
 import com.example.domain.model.ConnectionMode
 import com.example.domain.model.ProviderType
+import com.example.domain.model.VerifiedModelCatalog
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.Serializable
@@ -50,7 +50,6 @@ class AudioIntelligenceEngine @Inject constructor(
   private val securityValidator: SecurityValidator,
   private val providers: Map<ProviderType, @JvmSuppressWildcards AiProvider>,
   private val json: Json,
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
 ) {
 
   suspend fun analyzeAudio(
@@ -120,53 +119,9 @@ class AudioIntelligenceEngine @Inject constructor(
         return analyzeWithGeminiAudio(prepared, userPrompt, model, settings, onProgress)
       }
 
-      // Strategy 4: Firebase AI Logic Multimodal Audio understanding (no API key needed)
-      if (firebaseAiLogicService?.isAvailable() == true) {
-        if (prepared.tempFile.length() > 18L * 1024L * 1024L) {
-          return Result.failure(
-            IllegalStateException("Audio file exceeds the 18 MB inline limit for direct transcription. Trim the clip or configure Groq Whisper.")
-          )
-        }
-        onProgress("Processing audio via Firebase AI Logic (Gemini 3.8 Flash)…")
-        val prompt =
-          """
-          Listen carefully to the attached audio file (${prepared.metadata.displayName}).
-          User request: "$userPrompt"
-          Preferred response language: ${settings.voicePreferences.preferredLanguage.label}.
-          Return ONLY valid JSON:
-          {
-            "detectedLanguage": "...",
-            "summary": "...",
-            "transcript": "...",
-            "segments": [{"startTimeFormatted":"00:00","endTimeFormatted":"00:10","text":"..."}],
-            "keyPoints": ["..."],
-            "translatedText": null
-          }
-          """.trimIndent()
-        val rawText =
-          firebaseAiLogicService.analyzeAudioBytes(
-            bytes = prepared.tempFile.readBytes(),
-            mimeType = prepared.metadata.mimeType,
-            prompt = prompt,
-          ).getOrElse { return Result.failure(it) }
-        val parsed = parseAudioJson(rawText)
-        return Result.success(
-          AudioAnalysisResult(
-            metadata = prepared.metadata,
-            detectedLanguage = parsed?.detectedLanguage ?: "Detected by Gemini",
-            transcriptionEngine = "Firebase AI Logic (${FirebaseAiLogicService.DEFAULT_TEXT_MODEL})",
-            summary = parsed?.summary?.ifBlank { rawText.take(300) } ?: rawText,
-            fullTranscript = parsed?.transcript?.ifBlank { rawText } ?: rawText,
-            segments = parsed?.segments.orEmpty(),
-            keyPoints = parsed?.keyPoints.orEmpty(),
-            translatedText = parsed?.translatedText,
-          )
-        )
-      }
-
       return Result.failure(
         IllegalStateException(
-          "Audio transcription requires Firebase AI Logic, a Groq API key (Whisper), a Gemini API key, or an HTTPS Backend Proxy configured in Settings."
+          "Audio transcription requires a Gemini API key, a Groq API key (Whisper), or an HTTPS Backend Proxy configured in Settings."
         )
       )
     } finally {
@@ -295,11 +250,12 @@ class AudioIntelligenceEngine @Inject constructor(
     settings: AppSettings,
     onProgress: suspend (String) -> Unit,
   ): Result<AudioAnalysisResult> = runCatching {
-    onProgress("Processing audio via Gemini multimodal audio understanding…")
+    val primaryModelId = selectAudioTranscriptionModel(model, settings)
+    val fallbackModelId =
+      settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID }
+    onProgress("Transcribing audio via $primaryModelId…")
     val apiKey = settings.geminiApiKey.trim()
     val base64Audio = audioProcessor.readAsBase64(prepared.tempFile)
-    val geminiModelId =
-      if (model.provider == ProviderType.GEMINI) model.id else settings.hydrogenBackingModelId
 
     val prompt =
       """
@@ -317,34 +273,51 @@ class AudioIntelligenceEngine @Inject constructor(
       }
       """.trimIndent()
 
-    val resp =
+    val requestPayload =
+      GeminiGenerateRequest(
+        contents =
+          listOf(
+            GeminiContent(
+              role = "user",
+              parts =
+                listOf(
+                  GeminiPart(
+                    inlineData =
+                      GeminiInlineData(
+                        mimeType = prepared.metadata.mimeType,
+                        data = base64Audio,
+                      )
+                  ),
+                  GeminiPart(text = prompt),
+                ),
+            )
+          ),
+        generationConfig = GeminiGenerationConfig(temperature = 0.2),
+      )
+
+    var usedModelId = primaryModelId
+    var resp =
       RetryPolicy.withExponentialBackoff {
         geminiApiService.generateContent(
-          model = geminiModelId,
+          model = primaryModelId,
           apiKey = apiKey,
-          request =
-            GeminiGenerateRequest(
-              contents =
-                listOf(
-                  GeminiContent(
-                    role = "user",
-                    parts =
-                      listOf(
-                        GeminiPart(
-                          inlineData =
-                            GeminiInlineData(
-                              mimeType = prepared.metadata.mimeType,
-                              data = base64Audio,
-                            )
-                        ),
-                        GeminiPart(text = prompt),
-                      ),
-                  )
-                ),
-              generationConfig = GeminiGenerationConfig(temperature = 0.2),
-            ),
+          request = requestPayload,
         )
       }
+
+    if (!resp.isSuccessful && (resp.code() == 400 || resp.code() == 404) && fallbackModelId != primaryModelId) {
+      resp.errorBody()?.close()
+      usedModelId = fallbackModelId
+      onProgress("Retrying audio transcription with $fallbackModelId…")
+      resp =
+        RetryPolicy.withExponentialBackoff {
+          geminiApiService.generateContent(
+            model = fallbackModelId,
+            apiKey = apiKey,
+            request = requestPayload,
+          )
+        }
+    }
 
     if (!resp.isSuccessful) {
       error("Gemini multimodal audio request failed (HTTP ${resp.code()}).")
@@ -364,7 +337,7 @@ class AudioIntelligenceEngine @Inject constructor(
     AudioAnalysisResult(
       metadata = prepared.metadata,
       detectedLanguage = parsed?.detectedLanguage ?: "Detected by Gemini",
-      transcriptionEngine = "Gemini Multimodal Audio ($geminiModelId)",
+      transcriptionEngine = "Gemini Audio ($usedModelId)",
       summary = parsed?.summary?.ifBlank { rawText.take(300) } ?: rawText,
       fullTranscript = parsed?.transcript?.ifBlank { rawText } ?: rawText,
       segments = parsed?.segments.orEmpty(),
@@ -386,5 +359,16 @@ class AudioIntelligenceEngine @Inject constructor(
     return runCatching {
       json.decodeFromString<LlmAudioInsights>(cleaned.substring(start, end + 1))
     }.getOrNull()
+  }
+
+  companion object {
+    fun selectAudioTranscriptionModel(
+      model: AiModelSpec,
+      settings: AppSettings,
+    ): String {
+      if (model.id.contains("transcribe", ignoreCase = true)) return model.id
+      if (settings.geminiApiKey.isNotBlank()) return VerifiedModelCatalog.DEFAULT_AUDIO_TRANSCRIBE_MODEL_ID
+      return settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID }
+    }
   }
 }

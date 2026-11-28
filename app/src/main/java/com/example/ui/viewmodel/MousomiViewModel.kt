@@ -10,7 +10,6 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.ai.image.ImageStorageManager
 import com.example.ai.media.VideoAndMusicGenerationService
 import com.example.ai.provider.OneTapApiActivationService
@@ -78,7 +77,6 @@ import com.example.core.voice.OrbReactiveFrame
 import com.example.core.voice.VoiceController
 import com.example.core.voice.VoiceOptionInfo
 import com.example.core.voice.VoiceState
-import com.example.data.remote.firestore.FirestoreCloudSyncRepository
 import com.example.data.repository.AddOnRepository
 import com.example.data.repository.ChatRepositoryImpl
 import com.example.data.repository.Part4OperationsRepository
@@ -156,7 +154,12 @@ import com.example.ui.model.MousomiUiState
 import com.example.ui.model.SuggestionIconType
 import com.example.ui.model.SuggestionItem
 import com.example.ui.theme.AppThemeMode
-import com.google.firebase.firestore.FirebaseFirestoreException
+import com.example.multimodal.video.AudioExtractorService
+import com.example.multimodal.video.Media3VideoEditorService
+import com.example.multimodal.video.VideoAspectPreset
+import com.example.multimodal.video.VideoIntelligenceEngine
+import com.example.multimodal.video.VideoProcessor
+import com.example.core.location.LiveLocationAgent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -205,9 +208,7 @@ class MousomiViewModel @Inject constructor(
   private val addOnRepository: AddOnRepository? = null,
   private val oneTapApiActivationService: OneTapApiActivationService? = null,
   private val authGateway: OptionalAuthGateway? = null,
-  private val firestoreSync: FirestoreCloudSyncRepository? = null,
   private val videoAndMusicService: VideoAndMusicGenerationService? = null,
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
   private val screenSelectionManager: ScreenSelectionManager? = null,
   private val selectionGeometryEngine: SelectionGeometryEngine? = null,
   private val imageAttachmentManager: ImageAttachmentManager? = null,
@@ -232,6 +233,11 @@ class MousomiViewModel @Inject constructor(
   private val calendarReminderService: CalendarReminderService? = null,
   private val imageStudioFacade: ImageStudioFacade? = null,
   private val cloudflareWorkersAiService: CloudflareWorkersAiService? = null,
+  private val media3VideoEditorService: Media3VideoEditorService? = null,
+  private val audioExtractorService: AudioExtractorService? = null,
+  private val videoIntelligenceEngine: VideoIntelligenceEngine? = null,
+  private val videoProcessor: VideoProcessor? = null,
+  private val liveLocationAgent: LiveLocationAgent? = null,
 ) : ViewModel() {
 
   constructor(
@@ -269,9 +275,7 @@ class MousomiViewModel @Inject constructor(
     addOnRepository = null,
     oneTapApiActivationService = null,
     authGateway = null,
-    firestoreSync = null,
     videoAndMusicService = null,
-    firebaseAiLogicService = null,
     screenSelectionManager = null,
     selectionGeometryEngine = null,
     imageAttachmentManager = null,
@@ -296,6 +300,11 @@ class MousomiViewModel @Inject constructor(
     calendarReminderService = null,
     imageStudioFacade = null,
     cloudflareWorkersAiService = null,
+    media3VideoEditorService = null,
+    audioExtractorService = null,
+    videoIntelligenceEngine = null,
+    videoProcessor = null,
+    liveLocationAgent = null,
   )
 
   val geometryEngineForUi: SelectionGeometryEngine by lazy {
@@ -332,8 +341,6 @@ class MousomiViewModel @Inject constructor(
   private var completedPulseJob: Job? = null
   private var messagesObserverJob: Job? = null
   private var imageVersionsObserverJob: Job? = null
-  private var firestoreConversationsJob: Job? = null
-  private var firestoreMessagesJob: Job? = null
   private var historySearchJob: Job? = null
   private var activeAssistantMessageId: String? = null
   private var liveSessionStartedAtMs: Long? = null
@@ -357,6 +364,7 @@ class MousomiViewModel @Inject constructor(
     refreshPowerState()
     onRefreshPermissions()
     onRefreshInstalledApps()
+    _uiState.update { it.copy(isMapsAppInstalled = liveLocationAgent?.isGoogleMapsInstalled() == true) }
     viewModelScope.launch { reminderManager?.checkMissedReminders() }
     emergencyStopController?.registerStopListener {
       activeGenerationJob?.cancel()
@@ -374,6 +382,8 @@ class MousomiViewModel @Inject constructor(
             isGeminiLiveMinimized = false,
             isLiveVoicePaused = false,
             isLiveVoiceMuted = false,
+            isLiveCameraPipVisible = false,
+            isLiveCameraTorchEnabled = false,
             isVoiceDialogOpen = false,
             isInlineDictationSessionActive = false,
             isInlineDictationPaused = false,
@@ -451,42 +461,8 @@ class MousomiViewModel @Inject constructor(
     viewModelScope.launch {
       gateway.observeSession().collectLatest { session ->
         _uiState.update { it.copy(authSession = session) }
-        if (session.isSignedIn && !session.isGuest && session.uid.isNotBlank() && firestoreSync != null) {
-          firestoreSync.syncUserProfileAndPreferences(
-            displayName = session.displayName,
-            email = session.email,
-            photoUrl = session.photoUrl,
-            settings = buildCurrentAppSettingsSnapshot(),
-          )
-          startFirestoreConversationsObserver()
-        } else {
-          firestoreConversationsJob?.cancel()
-          firestoreMessagesJob?.cancel()
-        }
       }
     }
-  }
-
-  private fun startFirestoreConversationsObserver() {
-    val sync = firestoreSync ?: return
-    val impl = chatRepository as? ChatRepositoryImpl ?: return
-    firestoreConversationsJob?.cancel()
-    firestoreConversationsJob =
-      viewModelScope.launch {
-        sync.observeConversations()
-          .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-              .filterIsInstance<FirebaseFirestoreException>()
-              .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            emit(emptyList())
-          }
-          .collectLatest { remoteConvs ->
-            if (remoteConvs.isNotEmpty()) {
-              impl.mergeRemoteConversations(remoteConvs)
-            }
-          }
-      }
   }
 
   fun onSignOut() {
@@ -499,8 +475,6 @@ class MousomiViewModel @Inject constructor(
   private fun stopCloudAndMediaSessions() {
     activeGenerationJob?.cancel()
     activeGenerationJob = null
-    firestoreConversationsJob?.cancel()
-    firestoreMessagesJob?.cancel()
     messagesObserverJob?.cancel()
     imageVersionsObserverJob?.cancel()
     completedPulseJob?.cancel()
@@ -559,6 +533,8 @@ class MousomiViewModel @Inject constructor(
             proxyBaseUrl = settings.proxyBaseUrl,
             geminiApiKey = settings.geminiApiKey,
             groqApiKey = settings.groqApiKey,
+            googleCloudTtsApiKey = settings.googleCloudTtsApiKey,
+            googleWebClientId = settings.googleWebClientId,
             cloudflareAccountId = settings.cloudflareAccountId,
             cloudflareApiToken = settings.cloudflareApiToken,
             strictFreeImageOnly = settings.strictFreeImageOnly,
@@ -1064,29 +1040,6 @@ class MousomiViewModel @Inject constructor(
           }
         }
     }
-
-    firestoreMessagesJob?.cancel()
-    val sync = firestoreSync
-    val impl = chatRepository as? ChatRepositoryImpl
-    val activeSession = authGateway?.getCurrentSession()
-    if (sync != null && impl != null && activeSession?.isSignedIn == true && !activeSession.isGuest) {
-      firestoreMessagesJob =
-        viewModelScope.launch {
-          sync.observeMessages(conversationId)
-            .catch { error ->
-              val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-              if (firestoreError == null && error is CancellationException) throw error
-              emit(emptyList())
-            }
-            .collectLatest { remoteMsgs ->
-              if (remoteMsgs.isNotEmpty()) {
-                impl.mergeRemoteMessages(remoteMsgs)
-              }
-            }
-        }
-    }
   }
 
   fun onClearStatusToast() {
@@ -1356,6 +1309,19 @@ class MousomiViewModel @Inject constructor(
             inputMode = InputMode.TASK,
             isMoreToolsSheetOpen = false,
           )
+        }
+      }
+      "maps_gps" -> {
+        _uiState.update {
+          it.copy(
+            isMoreToolsSheetOpen = false,
+            showMapsQuickStrip = true,
+            isMapsAppInstalled = liveLocationAgent?.isGoogleMapsInstalled() == true,
+            inputText = it.inputText.ifBlank { "Find nearby places or directions: " },
+          )
+        }
+        if (liveLocationAgent?.hasAnyLocationPermission() == true) {
+          onRefreshOnDemandLocation()
         }
       }
       "live_voice" -> {
@@ -3901,7 +3867,7 @@ class MousomiViewModel @Inject constructor(
       voiceController.playActivationChime(prefs)
       val canUseLiveSocket =
         geminiLiveVoiceEngine != null &&
-          geminiLiveVoiceEngine.isFirebaseAvailable() &&
+          geminiLiveVoiceEngine.isLiveApiConfigured(_uiState.value.geminiApiKey) &&
           _uiState.value.hasAudioPermission
       if (canUseLiveSocket) {
         _uiState.update {
@@ -3984,6 +3950,8 @@ class MousomiViewModel @Inject constructor(
           isGeminiLiveMinimized = false,
           isLiveVoicePaused = false,
           isLiveVoiceMuted = false,
+          isLiveCameraPipVisible = false,
+          isLiveCameraTorchEnabled = false,
           isUsingGeminiLiveSocket = false,
           liveAssistantTranscript = "",
         )
@@ -4358,6 +4326,28 @@ class MousomiViewModel @Inject constructor(
     voiceController.previewVoice(_uiState.value.voicePreferences)
   }
 
+  fun onUpdateGoogleCloudTtsApiKey(key: String) {
+    _uiState.update { it.copy(googleCloudTtsApiKey = key, settingsErrorMessage = null) }
+  }
+
+  fun onUpdateGoogleWebClientId(clientId: String) {
+    _uiState.update { it.copy(googleWebClientId = clientId, settingsErrorMessage = null) }
+  }
+
+  fun onUpdateTtsPersonaId(personaId: String) {
+    _uiState.update {
+      it.copy(voicePreferences = it.voicePreferences.copy(ttsPersonaId = personaId))
+    }
+    persistCurrentSettings()
+  }
+
+  fun onUpdateCloudTtsEnabled(enabled: Boolean) {
+    _uiState.update {
+      it.copy(voicePreferences = it.voicePreferences.copy(cloudTtsEnabled = enabled))
+    }
+    persistCurrentSettings()
+  }
+
   fun onSaveSettings(): Boolean {
     val state = _uiState.value
     if (state.connectionMode == ConnectionMode.BACKEND_PROXY) {
@@ -4724,23 +4714,6 @@ class MousomiViewModel @Inject constructor(
               CapabilityActivationBadge("voice", "Voice & Live", hasMic, if (hasMic) "Mic ready" else "Grant mic when needed"),
             ),
         )
-      firebaseAiLogicService?.isAvailable() == true ->
-        OneTapActivationResult(
-          status = ActivationHealthStatus.PARTIALLY_ACTIVE,
-          detectedProvider = DetectedProviderKind.FIREBASE_AI_LOGIC,
-          statusMessage =
-            "Firebase AI Logic + App Check active (no user API key needed for Gemini 3.8 Flash chat, vision, audio & Search). Note: Nano Banana image gen, Veo video, and Lyria music require Firebase Blaze billing or a paid Gemini API key.",
-          capabilities =
-            listOf(
-              CapabilityActivationBadge("chat", "AI Chat", true, "Firebase AI Logic"),
-              CapabilityActivationBadge("reasoning", "Reasoning & Code", true, "Firebase AI Logic"),
-              CapabilityActivationBadge("vision", "Vision & Photos", true, "Firebase AI Logic"),
-              CapabilityActivationBadge("research", "Search & Maps", true, "Search grounding ready"),
-              CapabilityActivationBadge("image_gen", "Image Gen & Edit", true, "Blaze or paid key"),
-              CapabilityActivationBadge("video_music", "Veo Video & Music", false, "Requires paid Gemini API billing"),
-              CapabilityActivationBadge("voice", "Voice & Live", hasMic, if (hasMic) "Mic ready" else "Grant mic when needed"),
-            ),
-        )
       else -> OneTapActivationResult()
     }
   }
@@ -4752,6 +4725,8 @@ class MousomiViewModel @Inject constructor(
       proxyBaseUrl = state.proxyBaseUrl,
       geminiApiKey = state.geminiApiKey,
       groqApiKey = state.groqApiKey,
+      googleCloudTtsApiKey = state.googleCloudTtsApiKey,
+      googleWebClientId = state.googleWebClientId,
       cloudflareAccountId = state.cloudflareAccountId,
       cloudflareApiToken = state.cloudflareApiToken,
       strictFreeImageOnly = state.strictFreeImageOnly,
@@ -5410,6 +5385,437 @@ class MousomiViewModel @Inject constructor(
   fun onSetStudioLightboxPath(path: String?) {
     _uiState.update {
       it.copy(imageStudioState = it.imageStudioState.copy(lightboxImagePath = path))
+    }
+  }
+
+  // --- Media & Video Studio Flows (Media3 Transformer + MediaExtractor + .LRC Lyrics) ---
+
+  fun onConsumeNavigateToMediaStudio() {
+    _uiState.update { it.copy(pendingNavigateToMediaStudio = false) }
+  }
+
+  fun onMediaStudioSelectVideo(uriString: String) {
+    _uiState.update {
+      it.copy(
+        mediaStudioState =
+          it.mediaStudioState.copy(
+            sourceUriString = uriString,
+            isBusy = true,
+            exportProgressPercent = 0,
+            statusMessage = "Inspecting selected video…",
+            errorMessage = null,
+            exportedVideoPath = null,
+            exportedVideoDisplayPath = null,
+            extractedAudioPath = null,
+            extractedAudioDisplayPath = null,
+            lyricsLrcText = "",
+            lyricsPlainText = "",
+            socialCaptionDraft = "",
+            lyricsDisclosure = "",
+          )
+      )
+    }
+    val processor = videoProcessor ?: run {
+      _uiState.update {
+        it.copy(mediaStudioState = it.mediaStudioState.copy(isBusy = false, statusMessage = "Video ready"))
+      }
+      return
+    }
+    viewModelScope.launch {
+      processor.processVideoUri(uriString = uriString, maxFrames = 1).fold(
+        onSuccess = { prepared ->
+          val meta = prepared.metadata
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  sourceDisplayName = meta.displayName,
+                  sourceDurationMs = meta.durationMs,
+                  sourceWidth = meta.width,
+                  sourceHeight = meta.height,
+                  trimStartMs = 0L,
+                  trimEndMs = meta.durationMs,
+                  isBusy = false,
+                  statusMessage = "Loaded ${meta.displayName}",
+                  errorMessage = null,
+                )
+            )
+          }
+        },
+        onFailure = { err ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  statusMessage = null,
+                  errorMessage = err.message ?: "Unable to read video metadata.",
+                )
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun onMediaStudioUpdateTrim(startMs: Long, endMs: Long) {
+    _uiState.update {
+      it.copy(
+        mediaStudioState =
+          it.mediaStudioState.copy(
+            trimStartMs = startMs.coerceAtLeast(0L),
+            trimEndMs = endMs.coerceAtLeast(startMs),
+          )
+      )
+    }
+  }
+
+  fun onMediaStudioUpdateAspectPreset(preset: VideoAspectPreset) {
+    _uiState.update {
+      it.copy(mediaStudioState = it.mediaStudioState.copy(aspectPreset = preset))
+    }
+  }
+
+  fun onMediaStudioUpdateOverlayCaption(caption: String) {
+    _uiState.update {
+      it.copy(mediaStudioState = it.mediaStudioState.copy(overlayCaption = caption))
+    }
+  }
+
+  fun onMediaStudioToggleLrcMode(showTimestamps: Boolean) {
+    _uiState.update {
+      it.copy(mediaStudioState = it.mediaStudioState.copy(showLrcTimestamps = showTimestamps))
+    }
+  }
+
+  fun onMediaStudioExportVideo(onComplete: () -> Unit = {}) {
+    val editor = media3VideoEditorService ?: return
+    val studio = _uiState.value.mediaStudioState
+    val uri = studio.sourceUriString ?: return
+    viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          mediaStudioState =
+            it.mediaStudioState.copy(
+              isBusy = true,
+              exportProgressPercent = 5,
+              statusMessage = "Exporting clip with Media3 Transformer…",
+              errorMessage = null,
+            )
+        )
+      }
+      editor.exportEditedVideo(
+        request =
+          com.example.multimodal.video.VideoEditRequest(
+            sourceUriString = uri,
+            startMs = studio.trimStartMs,
+            endMs = studio.trimEndMs,
+            aspectPreset = studio.aspectPreset,
+            overlayCaption = studio.overlayCaption,
+          ),
+        sourceDurationMs = studio.sourceDurationMs,
+        onProgress = { pct ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState = it.mediaStudioState.copy(exportProgressPercent = pct)
+            )
+          }
+        },
+      ).fold(
+        onSuccess = { out ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  exportProgressPercent = 100,
+                  statusMessage = "Exported edited clip (${out.displayName})",
+                  exportedVideoPath = out.filePath,
+                  exportedVideoDisplayPath = out.gallerySavedPath ?: out.filePath,
+                ),
+              statusToastMessage = "Saved clip to ${out.gallerySavedPath ?: "app media folder"}",
+            )
+          }
+          onComplete()
+        },
+        onFailure = { err ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  exportProgressPercent = 0,
+                  errorMessage = err.message ?: "Media3 video export failed.",
+                )
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun onMediaStudioExtractAudio(onComplete: () -> Unit = {}) {
+    val extractor = audioExtractorService ?: return
+    val studio = _uiState.value.mediaStudioState
+    val uri = studio.sourceUriString ?: return
+    viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          mediaStudioState =
+            it.mediaStudioState.copy(
+              isBusy = true,
+              exportProgressPercent = 0,
+              statusMessage = "Extracting .M4A audio track…",
+              errorMessage = null,
+            )
+        )
+      }
+      extractor.extractAudioTrack(
+        sourceUriString = uri,
+        startMs = studio.trimStartMs,
+        endMs = studio.trimEndMs,
+        sourceDurationMs = studio.sourceDurationMs,
+      ).fold(
+        onSuccess = { out ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  statusMessage = "Extracted .M4A audio (${out.displayName})",
+                  extractedAudioPath = out.filePath,
+                  extractedAudioDisplayPath = out.musicFolderPath ?: out.filePath,
+                ),
+              statusToastMessage = "Saved audio to ${out.musicFolderPath ?: "app audio folder"}",
+            )
+          }
+          onComplete()
+        },
+        onFailure = { err ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  errorMessage = err.message ?: "Audio extraction failed.",
+                )
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun onMediaStudioExtractLyrics() {
+    val engine = videoIntelligenceEngine ?: return
+    val studio = _uiState.value.mediaStudioState
+    val uri = studio.sourceUriString ?: return
+    val settings = buildCurrentAppSettingsSnapshot()
+    val modelSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
+    viewModelScope.launch {
+      _uiState.update {
+        it.copy(
+          mediaStudioState =
+            it.mediaStudioState.copy(
+              isBusy = true,
+              exportProgressPercent = 0,
+              statusMessage = "Extracting synced .LRC lyrics & captions…",
+              errorMessage = null,
+            )
+        )
+      }
+      engine.extractLyricsAndCaptions(
+        uriString = uri,
+        startMs = studio.trimStartMs,
+        endMs = studio.trimEndMs,
+        model = modelSpec,
+        settings = settings,
+        onProgress = { stage ->
+          _uiState.update {
+            it.copy(mediaStudioState = it.mediaStudioState.copy(statusMessage = stage))
+          }
+        },
+      ).fold(
+        onSuccess = { lyrics ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  statusMessage = "Lyrics & caption draft ready",
+                  lyricsLrcText = lyrics.lrcText,
+                  lyricsPlainText = lyrics.plainText,
+                  socialCaptionDraft = lyrics.socialCaptionDraft,
+                  lyricsDisclosure = lyrics.disclosureNote,
+                )
+            )
+          }
+        },
+        onFailure = { err ->
+          _uiState.update {
+            it.copy(
+              mediaStudioState =
+                it.mediaStudioState.copy(
+                  isBusy = false,
+                  errorMessage = err.message ?: "Lyrics extraction failed.",
+                )
+            )
+          }
+        },
+      )
+    }
+  }
+
+  fun onMediaStudioPrepareSocialShare(
+    platform: com.example.core.device.SocialPlatform,
+    filePath: String,
+    captionDraft: String,
+  ) {
+    val socialMgr = socialIntegrationManager ?: return
+    val action =
+      when (platform) {
+        com.example.core.device.SocialPlatform.YOUTUBE ->
+          socialMgr.prepareYouTubeShare(captionDraft, filePath)
+        com.example.core.device.SocialPlatform.INSTAGRAM ->
+          socialMgr.prepareInstagramPost(captionDraft, filePath)
+        com.example.core.device.SocialPlatform.FACEBOOK ->
+          socialMgr.prepareFacebookPost(captionDraft, filePath)
+        com.example.core.device.SocialPlatform.WHATSAPP ->
+          socialMgr.prepareWhatsAppMessage("", captionDraft).copy(mediaFilePath = filePath)
+      }
+    _uiState.update { it.copy(pendingSocialAction = action) }
+  }
+
+  fun onMediaStudioShareAudio(context: Context, audioPath: String) {
+    runCatching {
+      val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(audioPath))
+      val intent =
+        Intent(Intent.ACTION_SEND).apply {
+          type = "audio/*"
+          putExtra(Intent.EXTRA_STREAM, uri)
+          addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+      context.startActivity(Intent.createChooser(intent, "Share Extracted Audio"))
+    }.onFailure { err ->
+      _uiState.update { it.copy(statusToastMessage = "Unable to share audio: ${err.localizedMessage}") }
+    }
+  }
+
+  fun onToggleLiveCameraPip(visible: Boolean) {
+    _uiState.update { current ->
+      current.copy(
+        isLiveCameraPipVisible = visible,
+        isLiveCameraTorchEnabled = if (visible) current.isLiveCameraTorchEnabled else false,
+      )
+    }
+  }
+
+  fun onFlipLiveCamera() {
+    _uiState.update { current ->
+      val nextFront = !current.isLiveCameraFront
+      current.copy(
+        isLiveCameraFront = nextFront,
+        isLiveCameraTorchEnabled = if (nextFront) false else current.isLiveCameraTorchEnabled,
+      )
+    }
+  }
+
+  fun onToggleLiveCameraTorch() {
+    _uiState.update { current ->
+      if (current.isLiveCameraFront) current
+      else current.copy(isLiveCameraTorchEnabled = !current.isLiveCameraTorchEnabled)
+    }
+  }
+
+  fun onSendLiveCameraFrame(jpegBytes: ByteArray) {
+    geminiLiveVoiceEngine?.sendVisualFrame(jpegBytes)
+  }
+
+  fun onLocationPermissionResult(granted: Boolean, pendingSendAfter: Boolean = false) {
+    onRefreshPermissions()
+    _uiState.update { it.copy(isMapsAppInstalled = liveLocationAgent?.isGoogleMapsInstalled() == true) }
+    if (granted) {
+      viewModelScope.launch {
+        _uiState.update { it.copy(isResolvingLocation = true) }
+        val snap = liveLocationAgent?.getOnDemandLocationSnapshot()
+        _uiState.update {
+          it.copy(
+            isResolvingLocation = false,
+            latestLocationSnapshot = snap,
+            showMapsQuickStrip = true,
+            statusToastMessage = snap?.let { s -> "GPS ready: ${s.formattedArea}" }
+              ?: it.statusToastMessage,
+          )
+        }
+        if (pendingSendAfter) {
+          onSendMessage()
+        }
+      }
+    } else if (pendingSendAfter) {
+      _uiState.update {
+        it.copy(statusToastMessage = "Location permission skipped; answering without GPS coordinates.")
+      }
+      onSendMessage()
+    }
+  }
+
+  fun onRefreshOnDemandLocation() {
+    val agent = liveLocationAgent ?: return
+    viewModelScope.launch {
+      _uiState.update { it.copy(isResolvingLocation = true, showMapsQuickStrip = true) }
+      val snap = agent.getOnDemandLocationSnapshot()
+      _uiState.update {
+        it.copy(
+          isResolvingLocation = false,
+          latestLocationSnapshot = snap,
+          isMapsAppInstalled = agent.isGoogleMapsInstalled(),
+          statusToastMessage = snap?.let { s -> "Location: ${s.formattedArea}" }
+            ?: "Enable device GPS & Location permission to refresh coordinates.",
+        )
+      }
+    }
+  }
+
+  fun onDismissMapsQuickStrip() {
+    _uiState.update { it.copy(showMapsQuickStrip = false) }
+  }
+
+  fun onOpenNearbyPlacesOnMaps(context: Context, query: String) {
+    val agent = liveLocationAgent
+    val snap = _uiState.value.latestLocationSnapshot
+    val intent =
+      agent?.buildNearbySearchIntent(query, snap)
+        ?: LiveLocationAgent.buildNearbySearchIntentStatic(query, snap)
+    runCatching { context.startActivity(intent) }.onFailure { err ->
+      _uiState.update { it.copy(statusToastMessage = "Unable to open Maps: ${err.localizedMessage}") }
+    }
+  }
+
+  fun onNavigateWithGoogleMaps(context: Context, destination: String) {
+    val clean = destination.trim().ifBlank { "nearest metro station" }
+    val agent = liveLocationAgent
+    val intent =
+      agent?.buildTurnByTurnNavigationIntent(clean)
+        ?: LiveLocationAgent.buildNavigationIntentStatic(clean)
+    runCatching { context.startActivity(intent) }.onFailure {
+      onOpenNearbyPlacesOnMaps(context, clean)
+    }
+  }
+
+  fun onShareCurrentLocation(context: Context) {
+    val agent = liveLocationAgent ?: return
+    viewModelScope.launch {
+      val snap = _uiState.value.latestLocationSnapshot ?: agent.getOnDemandLocationSnapshot()
+      if (snap == null) {
+        _uiState.update { it.copy(statusToastMessage = "Grant Location permission and enable GPS to share location.") }
+        return@launch
+      }
+      _uiState.update { it.copy(latestLocationSnapshot = snap) }
+      runCatching {
+        context.startActivity(agent.buildShareLocationIntent(snap))
+      }.onFailure { err ->
+        _uiState.update { it.copy(statusToastMessage = "Unable to share location: ${err.localizedMessage}") }
+      }
     }
   }
 

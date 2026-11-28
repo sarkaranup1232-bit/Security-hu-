@@ -24,7 +24,6 @@ enum class ProviderConnectionHealth(val label: String, val isOperational: Boolea
 }
 
 enum class DetectedProviderKind(val label: String) {
-  FIREBASE_AI_LOGIC("Firebase AI Logic (App Check)"),
   GEMINI("Google Gemini"),
   GROQ("Groq Cloud"),
   CLOUDFLARE("Cloudflare Workers AI"),

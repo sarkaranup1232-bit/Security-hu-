@@ -37,6 +37,7 @@ import com.example.multimodal.video.VideoIntelligenceEngine
 import com.example.research.deepresearch.DeepResearchEngine
 import com.example.research.search.LiveSearchCoordinator
 import com.example.research.search.SearchQueryRequest
+import com.example.core.location.LiveLocationAgent
 import com.example.research.search.SearchService
 import com.example.research.search.SearchTopic
 import java.util.UUID
@@ -63,6 +64,7 @@ class Part3IntelligencePipeline @Inject constructor(
   private val taskExecutionEngine: TaskExecutionEngine? = null,
   private val videoAndMusicService: VideoAndMusicGenerationService? = null,
   private val liveSearchCoordinator: LiveSearchCoordinator? = null,
+  private val liveLocationAgent: LiveLocationAgent? = null,
 ) {
 
   suspend fun handleSpecialIntent(
@@ -384,17 +386,42 @@ class Part3IntelligencePipeline @Inject constructor(
       }
 
       IntelligenceIntent.MAPS_SEARCH -> {
+        val locationSnapshot =
+          if (liveLocationAgent?.hasAnyLocationPermission() == true) {
+            collector.emit(
+              OrchestrationEvent.StateChanged(
+                AiResponseState.Searching("Reading current area on demand…")
+              )
+            )
+            liveLocationAgent.getOnDemandLocationSnapshot()
+          } else {
+            null
+          }
+        val locationHint = locationSnapshot?.let { LiveLocationAgent.formatPromptContext(it) }.orEmpty()
+        val groundedQuery =
+          if (locationSnapshot != null && locationSnapshot.formattedArea.isNotBlank()) {
+            "$cleanPrompt (near ${locationSnapshot.formattedArea})"
+          } else {
+            cleanPrompt
+          }
+
         collector.emit(OrchestrationEvent.StateChanged(AiResponseState.Searching("Searching verified Google Maps data…")))
-        val mapsRes = searchService.searchMaps(cleanPrompt, settings)
-        if (mapsRes.isFailure) {
+        val mapsRes = searchService.searchMaps(groundedQuery, settings)
+        val sources = mapsRes.getOrNull()?.results.orEmpty()
+        if (mapsRes.isFailure && locationSnapshot == null) {
           val reason = mapsRes.exceptionOrNull()?.message ?: "Maps search failed."
           return PipelinePreparation.Aborted("Maps Grounding Unavailable: $reason")
         }
-        val sources = mapsRes.getOrThrow().results
         val blocks =
           if (sources.isNotEmpty()) listOf(ResponseBlock.SourceCitations(sources)) else emptyList()
-        collector.emit(OrchestrationEvent.BlocksUpdated(blocks))
-        val sourceContext = formatSourcesForPrompt(sources)
+        if (blocks.isNotEmpty()) {
+          collector.emit(OrchestrationEvent.BlocksUpdated(blocks))
+        }
+        val sourceContext =
+          listOfNotNull(
+            locationHint.takeIf { it.isNotBlank() },
+            formatSourcesForPrompt(sources).takeIf { it.isNotBlank() },
+          ).joinToString("\n\n")
         PipelinePreparation.ContinueWithLlm(
           extraSystemContext = sourceContext,
           preEmittedBlocks = blocks,

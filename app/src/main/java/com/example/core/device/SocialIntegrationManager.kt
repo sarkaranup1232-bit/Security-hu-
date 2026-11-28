@@ -238,7 +238,13 @@ class SocialIntegrationManager @Inject constructor(
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
           }.getOrNull()
         Intent(Intent.ACTION_SEND).apply {
-          type = if (file.extension.lowercase() in setOf("mp4", "mov", "webm", "mkv")) "video/*" else "image/*"
+          val ext = file.extension.lowercase()
+          type =
+            when {
+              ext in setOf("mp4", "mov", "webm", "mkv", "3gp") -> "video/*"
+              ext in setOf("m4a", "mp3", "aac", "wav", "ogg", "flac") -> "audio/*"
+              else -> "image/*"
+            }
           if (uri != null) {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -426,11 +432,16 @@ class SocialIntegrationManager @Inject constructor(
         )
       }
 
-      if ("instagram" in lower && ("post" in lower || "caption" in lower || "share" in lower || "hashtag" in lower)) {
+      if ("instagram" in lower &&
+        ("post" in lower || "caption" in lower || "share" in lower || "hashtag" in lower ||
+          "reel" in lower || "like" in lower || "comment" in lower || "follow" in lower || "reply" in lower)
+      ) {
+        val isEngagement =
+          "like" in lower || "comment" in lower || "follow" in lower || "reply" in lower
         val caption =
           clean
             .replace(
-              Regex("^(?:please\\s+)?(?:share|post|draft|create\\s+caption|write\\s+caption)\\s+(?:for|to|on)\\s+instagram\\s*:?\\s*", RegexOption.IGNORE_CASE),
+              Regex("^(?:please\\s+)?(?:share|post|draft|create\\s+caption|write\\s+caption|comment|reply|like|follow)\\s+(?:for|to|on)?\\s*instagram\\s*:?\\s*", RegexOption.IGNORE_CASE),
               "",
             )
             .trim()
@@ -438,8 +449,18 @@ class SocialIntegrationManager @Inject constructor(
         return PendingSocialAction(
           platform = SocialPlatform.INSTAGRAM,
           captionOrMessage = caption,
-          summary = "Prepare Instagram share & copy caption to clipboard: \"${caption.take(70)}\".",
-          noteOrLimitation = "Mousomi opens the Instagram Sharesheet with your caption copied for review.",
+          summary =
+            if (isEngagement) {
+              "Confirm Instagram action (${clean.take(70)}). Draft copied if commenting/replying."
+            } else {
+              "Prepare Instagram share & copy caption to clipboard: \"${caption.take(70)}\"."
+            },
+          noteOrLimitation =
+            if (isEngagement) {
+              "Mousomi always requires explicit confirmation before liking, commenting, posting, or following on Instagram."
+            } else {
+              "Mousomi opens the Instagram Sharesheet with your caption copied for review."
+            },
         )
       }
 
@@ -457,11 +478,16 @@ class SocialIntegrationManager @Inject constructor(
         )
       }
 
-      if ("youtube" in lower && ("share" in lower || "upload" in lower || "description" in lower || "post" in lower)) {
+      if ("youtube" in lower &&
+        ("share" in lower || "upload" in lower || "description" in lower || "post" in lower ||
+          "short" in lower || "like" in lower || "comment" in lower || "subscribe" in lower || "reply" in lower)
+      ) {
+        val isEngagement =
+          "like" in lower || "comment" in lower || "subscribe" in lower || "reply" in lower
         val desc =
           clean
             .replace(
-              Regex("^(?:please\\s+)?(?:share|upload|create\\s+description|post)\\s+(?:for|to|on)\\s+youtube\\s*:?\\s*", RegexOption.IGNORE_CASE),
+              Regex("^(?:please\\s+)?(?:share|upload|create\\s+description|post|comment|reply|like|subscribe)\\s+(?:for|to|on)?\\s*youtube\\s*:?\\s*", RegexOption.IGNORE_CASE),
               "",
             )
             .trim()
@@ -469,8 +495,18 @@ class SocialIntegrationManager @Inject constructor(
         return PendingSocialAction(
           platform = SocialPlatform.YOUTUBE,
           captionOrMessage = desc,
-          summary = "Prepare YouTube share/upload draft & copy description: \"${desc.take(70)}\".",
-          noteOrLimitation = "YouTube requires creator confirmation inside the YouTube app before publishing.",
+          summary =
+            if (isEngagement) {
+              "Confirm YouTube action (${clean.take(70)}). Draft copied if commenting."
+            } else {
+              "Prepare YouTube share/upload draft & copy description: \"${desc.take(70)}\"."
+            },
+          noteOrLimitation =
+            if (isEngagement) {
+              "Mousomi always requires explicit confirmation before liking, commenting, subscribing, or uploading on YouTube."
+            } else {
+              "YouTube requires creator confirmation inside the YouTube app before publishing."
+            },
         )
       }
 

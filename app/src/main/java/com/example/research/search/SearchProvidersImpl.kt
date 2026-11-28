@@ -1,6 +1,5 @@
 package com.example.research.search
 
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.ai.provider.api.GeminiApiService
 import com.example.ai.provider.api.ProxyApiService
 import com.example.ai.provider.dto.ExternalSearchRequest
@@ -452,7 +451,6 @@ class CompositeSearchService @Inject constructor(
   private val externalSearchApiProvider: ExternalSearchApiProvider,
   private val geminiGroundingSearchProvider: GeminiGroundingSearchProvider,
   private val pageRetriever: HttpPageRetriever,
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
 ) : SearchService {
 
   private data class CacheEntry(val response: SearchResponse, val cachedAtMs: Long)
@@ -475,30 +473,9 @@ class CompositeSearchService @Inject constructor(
       }
     }
 
-    val firebaseFallbackProvider =
-      firebaseAiLogicService
-        ?.takeIf { it.isAvailable() && settings.connectionMode != ConnectionMode.BACKEND_PROXY }
-        ?.let { service ->
-          object : SearchProvider {
-            override val providerName: String = "Firebase AI Logic Google Search"
-            override fun isAvailable(settings: AppSettings): Boolean = service.isAvailable()
-            override suspend fun search(
-              request: SearchQueryRequest,
-              settings: AppSettings,
-            ): Result<SearchResponse> = service.searchGrounded(request.query, isMapsQuery = false)
-          }
-        }
-
     val orderedProviders =
-      buildList {
-        addAll(
-          listOf(proxySearchProvider, externalSearchApiProvider, geminiGroundingSearchProvider)
-            .filter { it.isAvailable(settings) }
-        )
-        if (firebaseFallbackProvider != null && firebaseFallbackProvider.isAvailable(settings)) {
-          add(firebaseFallbackProvider)
-        }
-      }
+      listOf(proxySearchProvider, externalSearchApiProvider, geminiGroundingSearchProvider)
+        .filter { it.isAvailable(settings) }
 
     if (orderedProviders.isEmpty()) {
       return Result.failure(
@@ -563,16 +540,6 @@ class CompositeSearchService @Inject constructor(
       val mapsResp = geminiGroundingSearchProvider.searchMaps(cleanQuery, settings)
       if (mapsResp.isSuccess && mapsResp.getOrThrow().results.isNotEmpty()) {
         val raw = mapsResp.getOrThrow()
-        val finalResp = raw.copy(results = deduplicateAndRank(raw.results))
-        cache[cacheKey] = CacheEntry(finalResp, System.currentTimeMillis())
-        return Result.success(finalResp)
-      }
-    }
-
-    if (firebaseAiLogicService?.isAvailable() == true && settings.connectionMode != ConnectionMode.BACKEND_PROXY) {
-      val fbMaps = firebaseAiLogicService.searchGrounded(cleanQuery, isMapsQuery = true)
-      if (fbMaps.isSuccess && fbMaps.getOrThrow().results.isNotEmpty()) {
-        val raw = fbMaps.getOrThrow()
         val finalResp = raw.copy(results = deduplicateAndRank(raw.results))
         cache[cacheKey] = CacheEntry(finalResp, System.currentTimeMillis())
         return Result.success(finalResp)

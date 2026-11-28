@@ -77,6 +77,10 @@ class SettingsDataStore @Inject constructor(
     val PREFERRED_VOICE_NAME = stringPreferencesKey("preferred_voice_name")
     val VOICE_VOLUME = floatPreferencesKey("voice_volume")
     val AUTO_LANGUAGE_DETECTION = booleanPreferencesKey("auto_language_detection")
+    val TTS_PERSONA_ID = stringPreferencesKey("tts_persona_id")
+    val CLOUD_TTS_ENABLED = booleanPreferencesKey("cloud_tts_enabled")
+    val GOOGLE_CLOUD_TTS_API_KEY = stringPreferencesKey("google_cloud_tts_api_key")
+    val GOOGLE_WEB_CLIENT_ID = stringPreferencesKey("google_web_client_id")
     val EDGE_LIGHT_JSON = stringPreferencesKey("edge_light_json")
     val FLOATING_ORB_JSON = stringPreferencesKey("floating_orb_json")
     val SCREEN_INTEL_JSON = stringPreferencesKey("screen_intel_json")
@@ -95,6 +99,9 @@ class SettingsDataStore @Inject constructor(
       prefs[Keys.CONNECTION_MODE] = settings.connectionMode.name
       prefs[Keys.PROXY_BASE_URL] = settings.proxyBaseUrl.trim()
       prefs[Keys.GEMINI_API_KEY] = cryptoManager.encryptIfSupported(settings.geminiApiKey.trim())
+      prefs[Keys.GOOGLE_CLOUD_TTS_API_KEY] =
+        cryptoManager.encryptIfSupported(settings.googleCloudTtsApiKey.trim())
+      prefs[Keys.GOOGLE_WEB_CLIENT_ID] = settings.googleWebClientId.trim()
       prefs[Keys.GROQ_API_KEY] = cryptoManager.encryptIfSupported(settings.groqApiKey.trim())
       prefs[Keys.CLOUDFLARE_ACCOUNT_ID] = cryptoManager.encryptIfSupported(settings.cloudflareAccountId.trim())
       prefs[Keys.CLOUDFLARE_API_TOKEN] = cryptoManager.encryptIfSupported(settings.cloudflareApiToken.trim())
@@ -121,6 +128,8 @@ class SettingsDataStore @Inject constructor(
       prefs[Keys.PREFERRED_VOICE_NAME] = settings.voicePreferences.preferredVoiceName.trim()
       prefs[Keys.VOICE_VOLUME] = settings.voicePreferences.volume.coerceIn(0.1f, 1.0f)
       prefs[Keys.AUTO_LANGUAGE_DETECTION] = settings.voicePreferences.autoLanguageDetection
+      prefs[Keys.TTS_PERSONA_ID] = settings.voicePreferences.ttsPersonaId.trim()
+      prefs[Keys.CLOUD_TTS_ENABLED] = settings.voicePreferences.cloudTtsEnabled
       prefs[Keys.EDGE_LIGHT_JSON] = json.encodeToString(settings.edgeLightConfig)
       prefs[Keys.FLOATING_ORB_JSON] = json.encodeToString(settings.floatingOrbConfig)
       prefs[Keys.SCREEN_INTEL_JSON] = json.encodeToString(settings.screenIntelligenceConfig)
@@ -159,6 +168,9 @@ class SettingsDataStore @Inject constructor(
       connectionMode = mode,
       proxyBaseUrl = prefs[Keys.PROXY_BASE_URL].orEmpty(),
       geminiApiKey = effectiveGemini,
+      googleCloudTtsApiKey =
+        cryptoManager.decryptIfEncrypted(prefs[Keys.GOOGLE_CLOUD_TTS_API_KEY].orEmpty()),
+      googleWebClientId = prefs[Keys.GOOGLE_WEB_CLIENT_ID].orEmpty(),
       groqApiKey = cryptoManager.decryptIfEncrypted(prefs[Keys.GROQ_API_KEY].orEmpty()),
       cloudflareAccountId = cryptoManager.decryptIfEncrypted(prefs[Keys.CLOUDFLARE_ACCOUNT_ID].orEmpty()),
       cloudflareApiToken = cryptoManager.decryptIfEncrypted(prefs[Keys.CLOUDFLARE_API_TOKEN].orEmpty()),
@@ -177,6 +189,8 @@ class SettingsDataStore @Inject constructor(
           preferredVoiceName = prefs[Keys.PREFERRED_VOICE_NAME].orEmpty(),
           volume = (prefs[Keys.VOICE_VOLUME] ?: 1.0f).coerceIn(0.1f, 1.0f),
           autoLanguageDetection = prefs[Keys.AUTO_LANGUAGE_DETECTION] ?: true,
+          ttsPersonaId = prefs[Keys.TTS_PERSONA_ID].orEmpty(),
+          cloudTtsEnabled = prefs[Keys.CLOUD_TTS_ENABLED] ?: true,
         ),
       selectedModelOptionName = prefs[Keys.SELECTED_MODEL_OPTION] ?: "MOUSOMI_AUTO",
       hydrogenBackingModelId =

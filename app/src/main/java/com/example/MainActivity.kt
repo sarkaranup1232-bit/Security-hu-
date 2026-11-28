@@ -42,7 +42,6 @@ import androidx.navigation.compose.rememberNavController
 import com.example.core.assistant.AssistantRoleHelper
 import com.example.core.edge.EdgeLightStateMapper
 import com.example.core.permissions.PermissionCenterHelper
-import com.example.core.security.configureAppCheck
 import com.example.domain.auth.OptionalAuthGateway
 import com.example.domain.model.OrbPopupAction
 import com.example.domain.model.OrbQuickAction
@@ -57,6 +56,7 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ControlCenterScreen
 import com.example.ui.screens.ImageStudioScreen
 import com.example.ui.screens.MainChatScreen
+import com.example.ui.screens.MediaStudioScreen
 import com.example.ui.screens.MemoryManagementScreen
 import com.example.ui.screens.MousomiLensScreen
 import com.example.ui.screens.PermissionCenterScreen
@@ -80,6 +80,7 @@ object MousomiRoutes {
   const val ACCESSIBILITY = "accessibility"
   const val MEMORY_MANAGEMENT = "my_memory"
   const val IMAGE_STUDIO = "image_studio"
+  const val MEDIA_STUDIO = "media_studio"
 }
 
 @AndroidEntryPoint
@@ -107,7 +108,6 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    configureAppCheck(this, intent)
     WindowCompat.setDecorFitsSystemWindows(window, false)
     enableEdgeToEdge()
 
@@ -419,6 +419,9 @@ class MainActivity : ComponentActivity() {
                 onNavigateToImageStudio = {
                   navController.navigate(MousomiRoutes.IMAGE_STUDIO) { launchSingleTop = true }
                 },
+                onNavigateToMediaStudio = {
+                  navController.navigate(MousomiRoutes.MEDIA_STUDIO) { launchSingleTop = true }
+                },
               )
             }
 
@@ -661,6 +664,12 @@ class MainActivity : ComponentActivity() {
                 onStrictFreeImageOnlyChange = viewModel::onUpdateStrictFreeImageOnly,
                 onAllowPaidImageFallbackApprovedChange = viewModel::onUpdateAllowPaidImageFallbackApproved,
                 onTestCloudflareConnection = viewModel::onTestCloudflareConnection,
+                googleCloudTtsApiKey = uiState.googleCloudTtsApiKey,
+                googleWebClientId = uiState.googleWebClientId,
+                onGoogleCloudTtsApiKeyChange = viewModel::onUpdateGoogleCloudTtsApiKey,
+                onGoogleWebClientIdChange = viewModel::onUpdateGoogleWebClientId,
+                onTtsPersonaChange = viewModel::onUpdateTtsPersonaId,
+                onCloudTtsEnabledChange = viewModel::onUpdateCloudTtsEnabled,
                 onBack = { navController.popBackStack() },
               )
             }
@@ -675,6 +684,14 @@ class MainActivity : ComponentActivity() {
 
             composable(MousomiRoutes.IMAGE_STUDIO) {
               ImageStudioScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+              )
+            }
+
+            composable(MousomiRoutes.MEDIA_STUDIO) {
+              MediaStudioScreen(
                 uiState = uiState,
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },

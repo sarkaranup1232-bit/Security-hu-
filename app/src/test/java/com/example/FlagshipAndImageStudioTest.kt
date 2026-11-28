@@ -153,7 +153,7 @@ class FlagshipAndImageStudioTest {
     }
 
     val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
-    val service = PollinationsImageService(client, stubGeminiApi, ImageStorageManager(context), null)
+    val service = PollinationsImageService(client, stubGeminiApi, ImageStorageManager(context))
 
     val url = service.buildImageUrl(
       prompt = "Cyberpunk Dhaka dusk",

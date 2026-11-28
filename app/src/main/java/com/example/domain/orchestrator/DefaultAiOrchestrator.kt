@@ -383,6 +383,18 @@ class DefaultAiOrchestrator @Inject constructor(
     val accumulated = StringBuilder()
     var latestUsage: TokenUsage? = null
 
+    val enableSearchTool =
+      targetProviderKey == ProviderType.GEMINI &&
+        (intent == IntelligenceIntent.LIVE_SEARCH ||
+          intent == IntelligenceIntent.DEEP_RESEARCH ||
+          intent == IntelligenceIntent.MAPS_SEARCH ||
+          decision.operatingMode == OperatingMode.GOOGLE_AI_SEARCH ||
+          decision.operatingMode == OperatingMode.LATEST_NEWS ||
+          decision.operatingMode == OperatingMode.DEEP_RESEARCH)
+    val enableMapsTool =
+      targetProviderKey == ProviderType.GEMINI &&
+        intent == IntelligenceIntent.MAPS_SEARCH
+
     try {
       withTimeout(90_000L) {
         provider
@@ -393,6 +405,8 @@ class DefaultAiOrchestrator @Inject constructor(
               turns = recentTurns,
               settings = settings,
               temperature = if (effectiveTaskMode || intent == IntelligenceIntent.DATA_ANALYSIS) 0.25 else 0.7,
+              enableGoogleSearchTool = enableSearchTool,
+              enableGoogleMapsTool = enableMapsTool,
             )
           )
           .collect { event ->

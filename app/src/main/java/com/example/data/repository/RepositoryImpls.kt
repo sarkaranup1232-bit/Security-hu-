@@ -4,8 +4,6 @@ import com.example.data.local.db.ChatDao
 import com.example.data.local.db.ConversationEntity
 import com.example.data.local.db.MessageEntity
 import com.example.data.local.prefs.SettingsDataStore
-import com.example.data.remote.firestore.FirestoreCloudSyncRepository
-import com.example.domain.auth.OptionalAuthGateway
 import com.example.domain.model.AppSettings
 import com.example.domain.model.DomainConversation
 import com.example.domain.model.DomainMessage
@@ -19,17 +17,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
 @Singleton
 class ChatRepositoryImpl @Inject constructor(
   private val chatDao: ChatDao,
   private val json: Json,
-  private val firestoreSync: FirestoreCloudSyncRepository? = null,
 ) : ChatRepository {
-
-  constructor(chatDao: ChatDao, json: Json) : this(chatDao, json, null)
 
   override fun observeConversations(): Flow<List<DomainConversation>> =
     chatDao.observeConversations().map { list ->
@@ -71,11 +65,6 @@ class ChatRepositoryImpl @Inject constructor(
         updatedAtMs = now,
       )
     chatDao.upsertConversation(entity)
-    firestoreSync?.let { sync ->
-      sync.syncScope.launch {
-        sync.upsertConversation(conversationId, initialTitle, now)
-      }
-    }
     return DomainConversation(
       id = entity.id,
       title = entity.title,
@@ -91,20 +80,10 @@ class ChatRepositoryImpl @Inject constructor(
       title = title,
       updatedAtMs = now,
     )
-    firestoreSync?.let { sync ->
-      sync.syncScope.launch {
-        sync.upsertConversation(conversationId, title, now)
-      }
-    }
   }
 
   override suspend fun deleteConversation(conversationId: String) {
     chatDao.deleteConversation(conversationId)
-    firestoreSync?.let { sync ->
-      sync.syncScope.launch {
-        sync.deleteConversation(conversationId)
-      }
-    }
   }
 
   override suspend fun upsertMessage(message: DomainMessage) {
@@ -150,11 +129,6 @@ class ChatRepositoryImpl @Inject constructor(
         attachedMediaJson = mediaJson,
       )
     )
-    firestoreSync?.let { sync ->
-      sync.syncScope.launch {
-        sync.upsertMessage(message)
-      }
-    }
   }
 
   override suspend fun deleteMessage(messageId: String) {
@@ -276,27 +250,12 @@ class ChatRepositoryImpl @Inject constructor(
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
   private val dataStore: SettingsDataStore,
-  private val firestoreSync: FirestoreCloudSyncRepository? = null,
-  private val authGateway: OptionalAuthGateway? = null,
 ) : SettingsRepository {
-  constructor(dataStore: SettingsDataStore) : this(dataStore, null, null)
-
   override fun observeSettings(): Flow<AppSettings> = dataStore.settingsFlow
 
   override suspend fun getSettingsSnapshot(): AppSettings = dataStore.getSnapshot()
 
   override suspend fun saveSettings(settings: AppSettings) {
     dataStore.save(settings)
-    val session = authGateway?.getCurrentSession()
-    if (session?.isSignedIn == true && firestoreSync != null) {
-      firestoreSync.syncScope.launch {
-        firestoreSync.syncUserProfileAndPreferences(
-          displayName = session.displayName,
-          email = session.email,
-          photoUrl = session.photoUrl,
-          settings = settings,
-        )
-      }
-    }
   }
 }

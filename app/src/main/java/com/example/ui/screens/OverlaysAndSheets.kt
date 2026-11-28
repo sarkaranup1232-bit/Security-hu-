@@ -49,8 +49,10 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
+import androidx.compose.material.icons.outlined.MovieCreation
 import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Public
@@ -61,7 +63,10 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material.icons.outlined.Wallpaper
+import com.example.ui.components.LiveCameraPipPreview
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -175,6 +180,7 @@ fun MousomiDrawerContent(
   onTriggerEmergencyStop: () -> Unit = {},
   onOpenAssistantHub: () -> Unit = {},
   onOpenLens: () -> Unit = {},
+  onOpenMediaStudio: () -> Unit = {},
   historySearchQuery: String = "",
   onHistorySearchQueryChanged: ((String) -> Unit)? = null,
   messageSearchResults: List<DomainMessageSearchHit> = emptyList(),
@@ -483,6 +489,14 @@ fun MousomiDrawerContent(
             onClick = onOpenLens,
             icon = { Icon(Icons.Outlined.CenterFocusWeak, contentDescription = null, tint = NeonCyan) },
             modifier = Modifier.testTag("drawer_mousomi_lens"),
+          )
+
+          NavigationDrawerItem(
+            label = { Text("Media & Video Studio") },
+            selected = false,
+            onClick = onOpenMediaStudio,
+            icon = { Icon(Icons.Outlined.MovieCreation, contentDescription = null, tint = NeonCyan) },
+            modifier = Modifier.testTag("drawer_media_studio"),
           )
 
           NavigationDrawerItem(
@@ -953,6 +967,7 @@ fun MoreToolsBottomSheet(
   onOpenScreenAssistant: () -> Unit,
   onOpenLens: () -> Unit = {},
   onStartScreenSelection: () -> Unit = {},
+  onOpenMediaStudio: () -> Unit = {},
   onDismiss: () -> Unit,
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1031,7 +1046,26 @@ fun MoreToolsBottomSheet(
           onClick = onStartScreenSelection,
           modifier = Modifier.weight(1f).testTag("more_tool_screen_selection"),
         )
-        Spacer(modifier = Modifier.weight(1f))
+        AttachmentTile(
+          icon = Icons.Outlined.MovieCreation,
+          label = "Media Studio",
+          onClick = onOpenMediaStudio,
+          modifier = Modifier.weight(1f).testTag("more_tool_media_studio"),
+        )
+      }
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        AttachmentTile(
+          icon = Icons.Outlined.LocationOn,
+          label = "Maps & GPS",
+          onClick = { onSelectToolAction("maps_gps") },
+          modifier = Modifier.weight(1f).testTag("more_tool_maps_gps"),
+        )
+        AttachmentTile(
+          icon = Icons.Outlined.AutoAwesome,
+          label = "Live Voice",
+          onClick = { onSelectToolAction("live_voice") },
+          modifier = Modifier.weight(1f).testTag("more_tool_live_voice"),
+        )
       }
     }
   }
@@ -1336,6 +1370,13 @@ fun GeminiLiveOverlay(
   isScreenShareActive: Boolean = false,
   onShareScreenWithLive: () -> Unit = {},
   onRequestOverlayPermission: (() -> Unit)? = null,
+  isLiveCameraVisible: Boolean = false,
+  isLiveCameraFront: Boolean = false,
+  isLiveCameraTorchEnabled: Boolean = false,
+  onToggleLiveCamera: () -> Unit = {},
+  onFlipLiveCamera: () -> Unit = {},
+  onToggleLiveTorch: () -> Unit = {},
+  onLiveCameraFrameJpeg: (ByteArray) -> Unit = {},
 ) {
   BackHandler(onBack = onClose)
 
@@ -1669,6 +1710,40 @@ fun GeminiLiveOverlay(
           }
         }
 
+        Surface(
+          onClick = onToggleLiveCamera,
+          shape = RoundedCornerShape(24.dp),
+          color = Color(0xFF141824).copy(alpha = 0.88f),
+          border =
+            BorderStroke(
+              width = 1.dp,
+              color =
+                if (isLiveCameraVisible) NeonCyan.copy(alpha = 0.78f)
+                else Color.White.copy(alpha = 0.16f),
+            ),
+          shadowElevation = 10.dp,
+          modifier = Modifier.testTag("live_camera_vision_pill"),
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+          ) {
+            Icon(
+              imageVector = if (isLiveCameraVisible) Icons.Outlined.VideocamOff else Icons.Outlined.Videocam,
+              contentDescription = null,
+              tint = if (isLiveCameraVisible) NeonCyan else Color.White.copy(alpha = 0.92f),
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = if (isLiveCameraVisible) "Stop Camera" else "Live Camera",
+              color = Color.White.copy(alpha = 0.94f),
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Medium,
+            )
+          }
+        }
+
         if (!canDrawOverlays) {
           Surface(
             onClick = {
@@ -1816,6 +1891,22 @@ fun GeminiLiveOverlay(
           }
         }
       }
+    }
+
+    if (isLiveCameraVisible) {
+      LiveCameraPipPreview(
+        isFrontCamera = isLiveCameraFront,
+        isTorchEnabled = isLiveCameraTorchEnabled,
+        onFlipCamera = onFlipLiveCamera,
+        onToggleTorch = onToggleLiveTorch,
+        onClose = onToggleLiveCamera,
+        onFrameJpeg = onLiveCameraFrameJpeg,
+        modifier =
+          Modifier
+            .align(Alignment.TopEnd)
+            .statusBarsPadding()
+            .padding(top = 68.dp, end = 16.dp),
+      )
     }
 
     // Floating Draggable Iridescent Smoke Orb + Organic Audio Waveform above it (Reference Image 2)

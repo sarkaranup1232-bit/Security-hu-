@@ -70,7 +70,7 @@ object AccessibilitySafetyFilter {
 
   private val confirmationRequiredKeywords =
     Regex(
-      "\\b(send|post|publish|submit|pay|purchase|buy|order|transfer|delete|remove|uninstall|confirm\\s*payment|checkout)\\b",
+      "\\b(send|post|publish|submit|pay|purchase|buy|order|transfer|delete|remove|uninstall|confirm\\s*payment|checkout|like|unlike|comment|subscribe|unsubscribe|follow|unfollow|repost|share|reply)\\b",
       RegexOption.IGNORE_CASE,
     )
 
@@ -253,7 +253,7 @@ class AccessibilityAgentController @Inject constructor() {
       return AccessibilityActionResult(
         success = false,
         statusLabel = "Confirmation Required",
-        detail = "Confirm before tapping \"$targetText\" because it may submit, send, pay, or delete data.",
+        detail = "Confirm before tapping \"$targetText\" because it performs a social engagement or sensitive action (like, comment, subscribe, follow, post, send, pay, or delete).",
         requiresConfirmation = true,
         pendingActionSummary = "Tap button \"$targetText\" in ${active.getActivePackageName().ifBlank { "current app" }}",
         targetLabelToConfirm = targetText,

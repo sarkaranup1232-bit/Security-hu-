@@ -94,6 +94,7 @@ import com.example.R
 import com.example.core.voice.HotwordCapabilityReport
 import com.example.core.voice.HotwordCapabilityState
 import com.example.core.voice.VoiceOptionInfo
+import com.example.core.voice.VoicePersonaCatalog
 import com.example.domain.model.ActivationHealthStatus
 import com.example.domain.model.ConnectionMode
 import com.example.domain.model.DetectedProviderKind
@@ -190,6 +191,12 @@ fun SettingsScreen(
   onStrictFreeImageOnlyChange: (Boolean) -> Unit = {},
   onAllowPaidImageFallbackApprovedChange: (Boolean) -> Unit = {},
   onTestCloudflareConnection: () -> Unit = {},
+  googleCloudTtsApiKey: String = "",
+  googleWebClientId: String = "",
+  onGoogleCloudTtsApiKeyChange: (String) -> Unit = {},
+  onGoogleWebClientIdChange: (String) -> Unit = {},
+  onTtsPersonaChange: (String) -> Unit = {},
+  onCloudTtsEnabledChange: (Boolean) -> Unit = {},
   onBack: () -> Unit,
 ) {
   BackHandler(onBack = onBack)
@@ -514,6 +521,17 @@ fun SettingsScreen(
                   modifier = Modifier.fillMaxWidth().testTag("image_model_id_input"),
                 )
 
+                OutlinedTextField(
+                  value = googleWebClientId,
+                  onValueChange = onGoogleWebClientIdChange,
+                  label = { Text("Google Sign-In Web Client ID (optional)") },
+                  placeholder = { Text("xxxx-yyyy.apps.googleusercontent.com") },
+                  leadingIcon = { Icon(Icons.Outlined.Shield, contentDescription = null) },
+                  singleLine = true,
+                  shape = RoundedCornerShape(14.dp),
+                  modifier = Modifier.fillMaxWidth().testTag("google_web_client_id_input"),
+                )
+
                 Row(
                   modifier = Modifier.fillMaxWidth(),
                   horizontalArrangement = Arrangement.SpaceBetween,
@@ -612,6 +630,90 @@ fun SettingsScreen(
                   modifier = Modifier.weight(1f).testTag("settings_voice_gender_${gender.name}"),
                 )
               }
+            }
+
+            val resolvedPersona =
+              VoicePersonaCatalog.resolvePersona(
+                personaId = voicePreferences.ttsPersonaId,
+                gender = voicePreferences.voiceGender,
+              )
+            Text(
+              text = "Natural Voice Persona (WaveNet / Neural2 + Gemini Live)",
+              style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              VoicePersonaCatalog.personas.forEach { persona ->
+                FilterChip(
+                  selected = resolvedPersona.id == persona.id,
+                  onClick = {
+                    onTtsPersonaChange(persona.id)
+                    if (persona.gender != voicePreferences.voiceGender) {
+                      onVoiceGenderChange(persona.gender)
+                    }
+                  },
+                  label = { Text(persona.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                  colors =
+                    FilterChipDefaults.filterChipColors(
+                      selectedContainerColor = colors.activeChipContainer,
+                      selectedLabelColor = MaterialTheme.colorScheme.onBackground,
+                    ),
+                  modifier = Modifier.testTag("settings_persona_${persona.id}"),
+                )
+              }
+            }
+
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = "Google Cloud Natural TTS",
+                  style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                  text = "Use WaveNet / Neural2 natural voices primary with automatic Android TTS offline fallback",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.mutedText,
+                )
+              }
+              Switch(
+                checked = voicePreferences.cloudTtsEnabled,
+                onCheckedChange = onCloudTtsEnabledChange,
+                modifier = Modifier.testTag("settings_cloud_tts_switch"),
+              )
+            }
+
+            if (voicePreferences.cloudTtsEnabled) {
+              var showCloudTtsKey by remember { mutableStateOf(false) }
+              OutlinedTextField(
+                value = googleCloudTtsApiKey,
+                onValueChange = onGoogleCloudTtsApiKeyChange,
+                label = { Text("Google Cloud TTS API Key (optional)") },
+                placeholder = { Text("Defaults to Gemini API key if blank") },
+                leadingIcon = { Icon(Icons.Outlined.Key, contentDescription = null) },
+                trailingIcon = {
+                  IconButton(
+                    onClick = { showCloudTtsKey = !showCloudTtsKey },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                  ) {
+                    Icon(
+                      imageVector =
+                        if (showCloudTtsKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                      contentDescription = stringResource(R.string.cd_toggle_visibility),
+                    )
+                  }
+                },
+                visualTransformation =
+                  if (showCloudTtsKey) VisualTransformation.None else PasswordVisualTransformation(),
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().testTag("settings_cloud_tts_key_input"),
+              )
             }
 
             Row(
@@ -772,7 +874,7 @@ fun SettingsScreen(
             }
 
             Text(
-              text = "Note: Chat voice & previews use your device's local Android / Google TTS engine; Gemini Live Duplex Voice uses cloud Gemini Live audio when active.",
+              text = "Note: Chat voice & previews use Google Cloud WaveNet/Neural2 TTS primary with seamless Android Google TTS fallback; Live Orb Mode uses Gemini Live S2S audio.",
               style = MaterialTheme.typography.labelSmall,
               color = colors.mutedText,
             )

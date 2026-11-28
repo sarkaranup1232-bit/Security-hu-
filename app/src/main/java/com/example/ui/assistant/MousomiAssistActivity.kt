@@ -84,10 +84,12 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.util.Calendar
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Official Android [Intent.ACTION_ASSIST] and [Intent.ACTION_VOICE_COMMAND] entry Activity.
@@ -519,7 +521,7 @@ class MousomiAssistActivity : ComponentActivity() {
     lifecycleScope.launch {
       val settings = settingsRepository.getSettingsSnapshot()
       voiceController.playActivationChime(settings.voicePreferences)
-      if (geminiLiveVoiceEngine.isFirebaseAvailable()) {
+      if (geminiLiveVoiceEngine.isLiveApiConfigured(settings.geminiApiKey)) {
         usingLiveSocketState = true
         geminiLiveVoiceEngine.startSession(
           preferences = settings.voicePreferences,
@@ -665,82 +667,131 @@ class MousomiAssistActivity : ComponentActivity() {
       responsePhaseState = AiResponseState.Thinking()
       assistantResponseState = ""
       generatedImagePathState = null
-      val settings = settingsRepository.getSettingsSnapshot()
-      val pendingPref =
-        if (prompt.isNotBlank()) {
-          preferenceConfirmationManager.inspectUserStatement(
-            rawInput = prompt,
-            memoryEnabled = settings.privacyPerformanceConfig.memoryEnabled,
-          )
-        } else null
-      val forceImgGen = com.example.core.device.MediaFileService.extractImageGenerationPrompt(prompt) != null
-      val attachmentPreviews = currentPending.map { AttachmentPreview.PickedPhotoUri(it.uriString) }
-      val prepared =
-        if (attachmentPreviews.isNotEmpty()) {
-          visualQueryProcessor.prepareQuery(prompt, attachmentPreviews)
-        } else {
-          null
+      try {
+        val settings = settingsRepository.getSettingsSnapshot()
+        val pendingPref =
+          if (prompt.isNotBlank()) {
+            preferenceConfirmationManager.inspectUserStatement(
+              rawInput = prompt,
+              memoryEnabled = settings.privacyPerformanceConfig.memoryEnabled,
+            )
+          } else null
+        val forceImgGen = com.example.core.device.MediaFileService.extractImageGenerationPrompt(prompt) != null
+        val attachmentPreviews = currentPending.map { AttachmentPreview.PickedPhotoUri(it.uriString) }
+        val prepared =
+          if (attachmentPreviews.isNotEmpty()) {
+            visualQueryProcessor.prepareQuery(prompt, attachmentPreviews)
+          } else {
+            null
+          }
+        val payloads = prepared?.payloads?.toMutableList() ?: mutableListOf()
+        val shareStatus = screenShareSessionManager.status.value
+        val activeBox = confirmedSelectionBoxState
+        if (payloads.isEmpty() && (shareStatus == ScreenShareStatus.ACTIVE || shareStatus == ScreenShareStatus.ANALYZING)) {
+          visualQueryProcessor.prepareScreenSharePayload(
+            screenShareSessionManager = screenShareSessionManager,
+            screenshotCaptureManager = screenshotCaptureManager,
+            smartCropEngine = smartCropEngine,
+            cropBox = activeBox,
+          )?.let { payloads.add(it.payload) }
         }
-      val payloads = prepared?.payloads?.toMutableList() ?: mutableListOf()
-      val shareStatus = screenShareSessionManager.status.value
-      if (payloads.isEmpty() && (shareStatus == ScreenShareStatus.ACTIVE || shareStatus == ScreenShareStatus.ANALYZING)) {
-        visualQueryProcessor.prepareScreenSharePayload(
-          screenShareSessionManager = screenShareSessionManager,
-          screenshotCaptureManager = screenshotCaptureManager,
-          smartCropEngine = smartCropEngine,
-          cropBox = confirmedSelectionBoxState,
-        )?.let { payloads.add(it.payload) }
-      }
-      confirmedSelectionBoxState = null
-      val effectivePrompt = prepared?.modelPrompt ?: prompt
-      val req =
-        OrchestrationRequest(
-          conversationId = "assist_activity_session",
-          userPrompt = effectivePrompt,
-          historyMessages = emptyList(),
-          currentTurnImages = payloads,
-          requestedModelId = VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID,
-          imageGenerationRequested = forceImgGen || explicitEditMode,
-          explicitImageEditRequested = explicitEditMode,
-        )
-      aiOrchestrator.processMessage(req).collectLatest { event ->
-        when (event) {
-          is OrchestrationEvent.StateChanged -> {
-            responsePhaseState = event.state
-            when (val s = event.state) {
-              is AiResponseState.Streaming -> assistantResponseState = s.partialText
-              is AiResponseState.Completed -> {
-                isGeneratingState = false
-                assistantResponseState =
-                  if (pendingPref != null && pendingPref.isExplicitSaveRequest) {
-                    preferenceConfirmationManager.confirmAndSave(
-                      pendingPref,
-                      settings.privacyPerformanceConfig.encryptSensitiveMemory,
-                    )
-                    "${s.fullText}\n\nSaved to My Memory: \"${pendingPref.extractedContent}\""
-                  } else {
-                    s.fullText
+        if (payloads.isEmpty() && activeBox != null) {
+          visualQueryProcessor.prepareAssistantScreenshotPayload(
+            screenshotCaptureManager = screenshotCaptureManager,
+            smartCropEngine = smartCropEngine,
+            cropBox = activeBox,
+          )?.let { payloads.add(it.payload) }
+        }
+        confirmedSelectionBoxState = null
+        val effectivePrompt =
+          (prepared?.modelPrompt ?: prompt).ifBlank {
+            if (payloads.isNotEmpty()) {
+              "Analyze this selected screen region: accurately extract any visible text, codes, prices, or UI elements and explain clearly."
+            } else {
+              prompt
+            }
+          }
+        val req =
+          OrchestrationRequest(
+            conversationId = "assist_activity_session",
+            userPrompt = effectivePrompt,
+            historyMessages = emptyList(),
+            currentTurnImages = payloads,
+            requestedModelId = VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID,
+            imageGenerationRequested = forceImgGen || explicitEditMode,
+            explicitImageEditRequested = explicitEditMode,
+          )
+        withTimeout(55_000L) {
+          aiOrchestrator.processMessage(req).collect { event ->
+            when (event) {
+              is OrchestrationEvent.StateChanged -> {
+                responsePhaseState = event.state
+                when (val s = event.state) {
+                  is AiResponseState.Streaming -> assistantResponseState = s.partialText
+                  is AiResponseState.Completed -> {
+                    isGeneratingState = false
+                    assistantResponseState =
+                      if (pendingPref != null && pendingPref.isExplicitSaveRequest) {
+                        preferenceConfirmationManager.confirmAndSave(
+                          pendingPref,
+                          settings.privacyPerformanceConfig.encryptSensitiveMemory,
+                        )
+                        "${s.fullText}\n\nSaved to My Memory: \"${pendingPref.extractedContent}\""
+                      } else {
+                        s.fullText
+                      }
                   }
+                  is AiResponseState.Error -> {
+                    isGeneratingState = false
+                    statusBannerState = s.message
+                    if (assistantResponseState.isBlank()) {
+                      assistantResponseState = s.message
+                    }
+                  }
+                  AiResponseState.Cancelled -> {
+                    isGeneratingState = false
+                  }
+                  else -> Unit
+                }
               }
-              is AiResponseState.Error -> {
-                isGeneratingState = false
-                statusBannerState = s.message
+              is OrchestrationEvent.BlocksUpdated -> {
+                val text = event.blocks.filterIsInstance<ResponseBlock.MarkdownText>().joinToString("\n") { it.content }
+                if (text.isNotBlank()) assistantResponseState = text
+                val imgBlock =
+                  event.blocks
+                    .filterIsInstance<ResponseBlock.GeneratedImageBlock>()
+                    .firstOrNull { it.image.status == ImageGenerationStatus.COMPLETED && it.image.filePath.isNotBlank() }
+                if (imgBlock != null) {
+                  generatedImagePathState = imgBlock.image.filePath
+                }
               }
               else -> Unit
             }
           }
-          is OrchestrationEvent.BlocksUpdated -> {
-            val text = event.blocks.filterIsInstance<ResponseBlock.MarkdownText>().joinToString("\n") { it.content }
-            if (text.isNotBlank()) assistantResponseState = text
-            val imgBlock =
-              event.blocks
-                .filterIsInstance<ResponseBlock.GeneratedImageBlock>()
-                .firstOrNull { it.image.status == ImageGenerationStatus.COMPLETED && it.image.filePath.isNotBlank() }
-            if (imgBlock != null) {
-              generatedImagePathState = imgBlock.image.filePath
-            }
-          }
-          else -> Unit
+        }
+        if (isGeneratingState && assistantResponseState.isBlank() && statusBannerState.isNullOrBlank()) {
+          statusBannerState = "Unable to complete analysis. Verify your Gemini API key in Settings."
+        }
+      } catch (ce: CancellationException) {
+        responsePhaseState = AiResponseState.Cancelled
+        throw ce
+      } catch (t: Throwable) {
+        val msg = t.localizedMessage?.takeIf { it.isNotBlank() }
+          ?: "Analysis timed out or could not reach AI provider."
+        responsePhaseState = AiResponseState.Error(msg)
+        statusBannerState = msg
+        if (assistantResponseState.isBlank()) {
+          assistantResponseState = msg
+        }
+      } finally {
+        isGeneratingState = false
+        if (responsePhaseState is AiResponseState.Loading ||
+          responsePhaseState is AiResponseState.Thinking ||
+          responsePhaseState is AiResponseState.Searching ||
+          responsePhaseState is AiResponseState.Generating ||
+          responsePhaseState is AiResponseState.Streaming
+        ) {
+          responsePhaseState = AiResponseState.Idle
         }
       }
     }

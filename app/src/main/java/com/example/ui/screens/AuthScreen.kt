@@ -243,7 +243,7 @@ fun AuthScreen(
 
               Text(
                 text =
-                  "Sign in with Google to unlock cloud conversation sync, Firebase AI Logic, and cross-device preferences.",
+                  "Sign in with Google to personalize your Mousomi AI profile, or continue privately with local device storage.",
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -282,7 +282,7 @@ fun AuthScreen(
                           .background(NeonCyan.copy(alpha = 0.55f)),
                     )
                     Text(
-                      text = "App Check & Firebase Private Workspace",
+                      text = "Local-First Encrypted Workspace",
                       style = MaterialTheme.typography.labelLarge,
                       fontWeight = FontWeight.Medium,
                       color = Color(0xFFF1F5F9),
@@ -523,7 +523,7 @@ fun AuthScreen(
           )
           Text(
             text =
-              "• Signed-in Google accounts enable private per-user Firestore cloud conversation sync protected by Firebase App Check.\n" +
+              "• Signed-in Google accounts personalize your local profile and identity across sessions using Jetpack Credential Manager.\n" +
                 "• Continuing without signing in stores chats strictly in your device's local Room database without cloud sync.\n" +
                 "• Personal API keys (Gemini, Groq, External Search) are encrypted with Android Keystore and never written to cloud storage or logs.",
             style = MaterialTheme.typography.bodySmall,

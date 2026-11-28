@@ -117,6 +117,11 @@ object VerifiedModelCatalog {
   const val GROQ_HELPER_GUARD_SLOT_ID = "groq_helper_guard"
   const val MOUSOMI_AUTO_SLOT_ID = "mousomi_auto"
 
+  const val CARBON_REASONING_MODEL_ID = "gemini-4-carbon"
+  const val NEON_INTERACTIVE_MODEL_ID = "gemini-4-neon"
+  const val FAST_FLASH_LITE_31_MODEL_ID = "gemini-3.1-flash-lite"
+  const val DEFAULT_AUDIO_TRANSCRIBE_MODEL_ID = "gemini-3.5-transcribe"
+
   const val DEFAULT_HYDROGEN_BACKING_MODEL_ID = "gemini-4-hydrogen"
   const val FLAGSHIP_FLASH_38_ID = "gemini-3.8-flash"
   const val LEGACY_HYDROGEN_FALLBACK_ID = FLAGSHIP_FLASH_38_ID
@@ -124,8 +129,8 @@ object VerifiedModelCatalog {
   const val POLLINATIONS_FLUX_ID = "pollinations-flux"
   const val DEFAULT_IMAGE_MODEL_ID = "gemini-nano-banana-2.1"
   const val DEPRECATED_IMAGE_MODEL_ID = "gemini-3.1-flash-image"
-  const val DEFAULT_FLASH_LITE_MODEL_ID = "gemini-3.5-flash-lite"
-  const val DEFAULT_LIVE_AUDIO_MODEL_ID = "gemini-3.1-flash-live-preview"
+  const val DEFAULT_FLASH_LITE_MODEL_ID = "gemini-3.1-flash-lite"
+  const val DEFAULT_LIVE_AUDIO_MODEL_ID = "gemini-3.8-live"
   const val DEFAULT_GROQ_REASONING_MODEL_ID = "qwen/qwen3.8-27b"
   const val FALLBACK_GROQ_REASONING_MODEL_ID = "openai/gpt-oss-120b"
   const val FALLBACK_GROQ_MODEL_ID = "llama-3.3-70b-versatile"
@@ -247,6 +252,52 @@ object VerifiedModelCatalog {
       fallbackModelIds = listOf(DEFAULT_IMAGE_MODEL_ID),
     )
 
+  fun createCarbonSpec(): AiModelSpec =
+    AiModelSpec(
+      id = CARBON_REASONING_MODEL_ID,
+      selectorSlotId = HYDROGEN_SLOT_ID,
+      displayName = "Gemini 4 Carbon",
+      shortLabel = "4 Carbon",
+      provider = ProviderType.GEMINI,
+      latencyTier = LatencyTier.DEEP_REASONING,
+      capabilities =
+        AiCapabilities(
+          supportsStreaming = true,
+          supportsVision = true,
+          supportsMultiImage = true,
+          supportsSystemInstruction = true,
+          maxContextTokens = 1_048_576,
+          supportsGoogleSearchGrounding = true,
+          supportsAudioInput = true,
+          supportsVideoFrameAnalysis = true,
+        ),
+      description = "Deep Reasoning & Logic · Architectural Analysis",
+      fallbackModelIds = listOf(DEFAULT_HYDROGEN_BACKING_MODEL_ID, LEGACY_HYDROGEN_FALLBACK_ID),
+    )
+
+  fun createNeonSpec(): AiModelSpec =
+    AiModelSpec(
+      id = NEON_INTERACTIVE_MODEL_ID,
+      selectorSlotId = HYDROGEN_SLOT_ID,
+      displayName = "Gemini 4 Neon",
+      shortLabel = "4 Neon",
+      provider = ProviderType.GEMINI,
+      latencyTier = LatencyTier.DEEP_REASONING,
+      capabilities =
+        AiCapabilities(
+          supportsStreaming = true,
+          supportsVision = true,
+          supportsMultiImage = true,
+          supportsSystemInstruction = true,
+          maxContextTokens = 1_048_576,
+          supportsGoogleSearchGrounding = true,
+          supportsAudioInput = true,
+          supportsVideoFrameAnalysis = true,
+        ),
+      description = "Complex Interactive Tasks & Multi-Step Agentic Workflows",
+      fallbackModelIds = listOf(DEFAULT_HYDROGEN_BACKING_MODEL_ID, LEGACY_HYDROGEN_FALLBACK_ID),
+    )
+
   val geminiFlashLite =
     AiModelSpec(
       id = DEFAULT_FLASH_LITE_MODEL_ID,
@@ -266,16 +317,16 @@ object VerifiedModelCatalog {
           supportsAudioInput = true,
           supportsVideoFrameAnalysis = true,
         ),
-      description = "Ultra-Fast Intelligence · Low Latency Everyday Tasks",
-      fallbackModelIds = listOf("gemini-2.5-flash-lite", LEGACY_HYDROGEN_FALLBACK_ID),
+      description = "Ultra-Fast Intelligence · Low Latency Everyday Tasks ($DEFAULT_FLASH_LITE_MODEL_ID)",
+      fallbackModelIds = listOf("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", LEGACY_HYDROGEN_FALLBACK_ID),
     )
 
   val geminiLiveAudio =
     AiModelSpec(
       id = DEFAULT_LIVE_AUDIO_MODEL_ID,
       selectorSlotId = LIVE_AUDIO_SLOT_ID,
-      displayName = "Gemini Live Audio",
-      shortLabel = "Live Audio",
+      displayName = "Gemini 3.8 Live",
+      shortLabel = "3.8 Live",
       provider = ProviderType.GEMINI,
       latencyTier = LatencyTier.ULTRA_FAST,
       capabilities =
@@ -288,8 +339,13 @@ object VerifiedModelCatalog {
           supportsAudioInput = true,
           supportsLiveAudio = true,
         ),
-      description = "Real-Time Voice Intelligence · Duplex Mic & Natural Speech",
-      fallbackModelIds = listOf(DEFAULT_HYDROGEN_BACKING_MODEL_ID),
+      description = "Real-Time Voice & Live Vision Conversations ($DEFAULT_LIVE_AUDIO_MODEL_ID)",
+      fallbackModelIds =
+        listOf(
+          "gemini-3.1-flash-live-preview",
+          "gemini-2.5-flash-native-audio-preview-12-2025",
+          DEFAULT_HYDROGEN_BACKING_MODEL_ID,
+        ),
     )
 
   fun createGroqReasoningSpec(modelId: String = DEFAULT_GROQ_REASONING_MODEL_ID): AiModelSpec {
@@ -431,7 +487,7 @@ object VerifiedModelCatalog {
   val sevenSelectableModels: List<AiModelSpec> = buildSevenSelectableModels()
 
   val allModels: List<AiModelSpec> =
-    sevenSelectableModels + listOf(groqLlama70b, groqLlama8bInstant)
+    sevenSelectableModels + listOf(createCarbonSpec(), createNeonSpec(), groqLlama70b, groqLlama8bInstant)
 
   fun resolveModelBySlot(slotId: String, settings: AppSettings = AppSettings()): AiModelSpec =
     when (slotId) {
@@ -552,6 +608,8 @@ data class VoicePreferences(
   val preferredVoiceName: String = "",
   val volume: Float = 1.0f,
   val autoLanguageDetection: Boolean = true,
+  val ttsPersonaId: String = "",
+  val cloudTtsEnabled: Boolean = true,
 )
 
 data class LiveDiscoveredModel(
@@ -581,6 +639,8 @@ data class AppSettings(
   val connectionMode: ConnectionMode = ConnectionMode.DIRECT_DEV_KEYS,
   val proxyBaseUrl: String = "",
   val geminiApiKey: String = "",
+  val googleCloudTtsApiKey: String = "",
+  val googleWebClientId: String = "",
   val groqApiKey: String = "",
   val cloudflareAccountId: String = "",
   val cloudflareApiToken: String = "",

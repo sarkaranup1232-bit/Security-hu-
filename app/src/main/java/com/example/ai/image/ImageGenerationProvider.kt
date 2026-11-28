@@ -10,7 +10,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
 import androidx.core.content.FileProvider
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.ai.provider.api.CloudflareJsonImageEnvelope
 import com.example.ai.provider.api.CloudflareWorkersAiService
 import com.example.ai.provider.api.GeminiApiService
@@ -142,7 +141,7 @@ object ImageProviderCatalog {
           if (settings.imageModelId.contains("3.1-flash-image")) {
             "gemini-3.1-flash-image is deprecated; Nano Banana / AI Studio paid quota may apply."
           } else {
-            "Requires Firebase Blaze plan or AI Studio billing-enabled Gemini API key."
+            "Requires a Google AI Studio billing-enabled Gemini API key."
           },
       ),
       ImageProviderCapabilities(
@@ -357,7 +356,6 @@ class CompositeImageGenerationProvider @Inject constructor(
   private val proxyApiService: ProxyApiService,
   private val securityValidator: SecurityValidator,
   private val storageManager: ImageStorageManager,
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
   private val cloudflareWorkersAiService: CloudflareWorkersAiService? = null,
   private val imageStudioDao: ImageStudioDao? = null,
   private val pollinationsImageService: PollinationsImageService? = null,
@@ -437,16 +435,13 @@ class CompositeImageGenerationProvider @Inject constructor(
 
     // Route directly to the configured Gemini image model (no silent provider substitution, no artificial caps)
     val key = settings.geminiApiKey.trim()
-    val hasFirebaseAi = firebaseAiLogicService?.isAvailable() == true
 
     if (key.isNotEmpty()) {
       executeViaGemini(request, modelId, key, sourceKind, this)
-    } else if (hasFirebaseAi) {
-      executeViaFirebaseAiLogic(request, modelId, firebaseAiLogicService, sourceKind, this)
     } else {
       emit(
         ImageGenerationEvent.Failure(
-          message = "No active Gemini image configuration found. Add your Gemini API key in Settings or enable Firebase AI Logic.",
+          message = "No active Gemini image configuration found. Add your Gemini API key in Settings or select Pollinations.ai Flux.",
           terminalStatus = ImageGenerationStatus.FAILED,
         )
       )
@@ -636,109 +631,6 @@ class CompositeImageGenerationProvider @Inject constructor(
         )
       )
       false
-    }
-  }
-
-  private suspend fun executeViaFirebaseAiLogic(
-    request: ImageGenerationRequest,
-    modelId: String,
-    firebaseAi: FirebaseAiLogicService,
-    sourceKind: ImageProcessingSource,
-    collector: FlowCollector<ImageGenerationEvent>,
-  ) {
-    collector.emit(ImageGenerationEvent.Stage(ImageGenerationStatus.UPLOADING_REQUEST))
-    var sourceBitmap: Bitmap? = null
-    var maskBitmap: Bitmap? = null
-    try {
-      if (request.sourceImage != null) {
-        sourceBitmap = decodeSampledBitmapSafely(request.sourceImage.base64Data)
-        if (sourceBitmap == null) {
-          collector.emit(
-            ImageGenerationEvent.Failure("Unable to decode the selected source image safely for editing.")
-          )
-          return
-        }
-      }
-      if (request.regionOverlayImage != null) {
-        maskBitmap = decodeSampledBitmapSafely(request.regionOverlayImage.base64Data)
-        if (maskBitmap == null && request.requiresMaskInpainting) {
-          collector.emit(
-            ImageGenerationEvent.Failure("Unable to decode the painted mask image safely.")
-          )
-          return
-        }
-      }
-
-      val promptToSend =
-        if (sourceBitmap != null && !request.requiresMaskInpainting) {
-          "${request.prompt}\n\nPreserve the original person's facial identity, proportions, lighting, and unedited visual details faithfully."
-        } else {
-          request.prompt
-        }
-
-      collector.emit(ImageGenerationEvent.Stage(ImageGenerationStatus.GENERATING))
-      val result =
-        firebaseAi.generateOrEditImage(
-          prompt = promptToSend,
-          modelId = modelId,
-          sourceBitmap = sourceBitmap,
-          maskBitmap = maskBitmap,
-        )
-
-      result.fold(
-        onSuccess = { gen ->
-          collector.emit(ImageGenerationEvent.Stage(ImageGenerationStatus.DOWNLOADING_IMAGE))
-          collector.emit(ImageGenerationEvent.Stage(ImageGenerationStatus.VALIDATING_RESULT))
-          val mediaId = "img_${UUID.randomUUID()}"
-          val rootId = request.rootMediaId ?: mediaId
-          val saved = storageManager.saveBitmap(mediaId, gen.bitmap)
-          if (!gen.bitmap.isRecycled) {
-            gen.bitmap.recycle()
-          }
-          val finalRes =
-            GeneratedImageResult(
-              mediaId = mediaId,
-              rootMediaId = rootId,
-              parentMediaId = request.parentMediaId,
-              versionNumber = request.nextVersionNumber,
-              prompt = request.prompt,
-              editInstruction = request.editInstruction,
-              filePath = saved.filePath,
-              mimeType = saved.mimeType,
-              width = saved.width,
-              height = saved.height,
-              providerModel = gen.modelUsed,
-              captionText = gen.captionText,
-              status = ImageGenerationStatus.COMPLETED,
-              sourceBadge = sourceKind.badgeLabel,
-              executionSource = sourceKind,
-              hasTransparency = saved.hasTransparency,
-            )
-          persistTaskAndAssetSafe(request, finalRes, "firebase_ai_logic", gen.modelUsed)
-          collector.emit(ImageGenerationEvent.Success(finalRes))
-        },
-        onFailure = { err ->
-          val msg = err.message ?: "Firebase AI Logic image generation failed."
-          val status =
-            if (msg.contains("quota", true) || msg.contains("billing", true) || msg.contains("429")) {
-              ImageGenerationStatus.QUOTA_EXHAUSTED
-            } else {
-              ImageGenerationStatus.FAILED
-            }
-          collector.emit(ImageGenerationEvent.Failure(msg, terminalStatus = status))
-        },
-      )
-    } catch (e: kotlinx.coroutines.CancellationException) {
-      throw e
-    } catch (oom: OutOfMemoryError) {
-      collector.emit(
-        ImageGenerationEvent.Failure("Insufficient memory while processing image. Try a smaller photo or retry.")
-      )
-    } catch (e: Exception) {
-      collector.emit(ImageGenerationEvent.Failure(e.localizedMessage ?: "Firebase AI Logic image error."))
-    } finally {
-      sourceBitmap?.let { if (!it.isRecycled) it.recycle() }
-      maskBitmap?.let { if (!it.isRecycled) it.recycle() }
     }
   }
 

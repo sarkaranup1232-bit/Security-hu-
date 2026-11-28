@@ -1,6 +1,5 @@
 package com.example.domain.router
 
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.domain.model.AiModelSpec
 import com.example.domain.model.AppSettings
 import com.example.domain.model.ConnectionMode
@@ -14,11 +13,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DefaultModelRouter @Inject constructor(
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
-) : ModelRouter {
-
-  constructor() : this(firebaseAiLogicService = null)
+class DefaultModelRouter @Inject constructor() : ModelRouter {
 
   override fun classifyTask(prompt: String, hasImages: Boolean): TaskCategory {
     if (hasImages) return TaskCategory.IMAGE_ANALYSIS
@@ -53,8 +48,7 @@ class DefaultModelRouter @Inject constructor(
     }
     val explicitSpec = resolveExplicitSpec(req, settings) ?: return null
     val useProxy = settings.connectionMode == ConnectionMode.BACKEND_PROXY
-    val hasFirebaseAi = firebaseAiLogicService?.isAvailable() == true
-    val hasGemini = useProxy || settings.geminiApiKey.isNotBlank() || hasFirebaseAi
+    val hasGemini = useProxy || settings.geminiApiKey.isNotBlank()
     val hasGroq = useProxy || settings.groqApiKey.isNotBlank()
 
     val hydrogenSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
@@ -155,8 +149,7 @@ class DefaultModelRouter @Inject constructor(
       )
     }
 
-    val hasFirebaseAi = firebaseAiLogicService?.isAvailable() == true
-    val hasGemini = useProxy || settings.geminiApiKey.isNotBlank() || hasFirebaseAi
+    val hasGemini = useProxy || settings.geminiApiKey.isNotBlank()
     val hasGroq = useProxy || settings.groqApiKey.isNotBlank()
     val reqPre = requestedModelId?.trim().orEmpty()
     val isPollinationsStudio =
@@ -173,6 +166,8 @@ class DefaultModelRouter @Inject constructor(
     }
 
     val hydrogenSpec = VerifiedModelCatalog.createHydrogenSpec(settings.hydrogenBackingModelId)
+    val carbonSpec = VerifiedModelCatalog.createCarbonSpec()
+    val neonSpec = VerifiedModelCatalog.createNeonSpec()
     val imageSpec = VerifiedModelCatalog.createImageStudioSpec(settings.imageModelId)
     val flashLiteSpec = VerifiedModelCatalog.geminiFlashLite
     val liveAudioSpec = VerifiedModelCatalog.geminiLiveAudio
@@ -278,14 +273,16 @@ class DefaultModelRouter @Inject constructor(
           operatingMode == OperatingMode.GOOGLE_AI_SEARCH ||
           operatingMode == OperatingMode.LATEST_NEWS ->
           listOf(hydrogenSpec, flashLiteSpec, groqReasoningSpec)
-        operatingMode == OperatingMode.ANALYSIS_THINK ||
-          operatingMode == OperatingMode.TASK_MODE ->
-          listOf(hydrogenSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
-        category == TaskCategory.COMPLEX_REASONING ||
-          category == TaskCategory.CODING ||
+        operatingMode == OperatingMode.TASK_MODE ->
+          listOf(neonSpec, hydrogenSpec, carbonSpec, groqReasoningSpec, flashLiteSpec)
+        operatingMode == OperatingMode.ANALYSIS_THINK ->
+          listOf(carbonSpec, hydrogenSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
+        category == TaskCategory.COMPLEX_REASONING ->
+          listOf(carbonSpec, hydrogenSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
+        category == TaskCategory.CODING ||
           category == TaskCategory.DOCUMENT_ANALYSIS ||
           category == TaskCategory.DATA_ANALYSIS ->
-          listOf(hydrogenSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
+          listOf(neonSpec, hydrogenSpec, carbonSpec, groqReasoningSpec, flashLiteSpec, groqHelperSpec)
         category == TaskCategory.RESEARCH_REQUESTS ||
           category == TaskCategory.GENERAL_KNOWLEDGE ->
           listOf(hydrogenSpec, flashLiteSpec, groqReasoningSpec, VerifiedModelCatalog.groqLlama70b)
@@ -337,15 +334,17 @@ class DefaultModelRouter @Inject constructor(
     val groqHelperSpec = VerifiedModelCatalog.createGroqHelperGuardSpec(settings.groqHelperGuardModelId)
     return when (req) {
       VerifiedModelCatalog.HYDROGEN_SLOT_ID, "GEMINI_4_HYDROGEN", "GEMINI_PRO", hydrogenSpec.id -> hydrogenSpec
+      VerifiedModelCatalog.CARBON_REASONING_MODEL_ID, "GEMINI_4_CARBON" -> VerifiedModelCatalog.createCarbonSpec()
+      VerifiedModelCatalog.NEON_INTERACTIVE_MODEL_ID, "GEMINI_4_NEON" -> VerifiedModelCatalog.createNeonSpec()
       VerifiedModelCatalog.FLAGSHIP_FLASH_38_ID -> VerifiedModelCatalog.createFlash38Spec()
       VerifiedModelCatalog.BALANCED_CODING_36_ID -> VerifiedModelCatalog.createFlash36Spec()
       VerifiedModelCatalog.POLLINATIONS_FLUX_ID -> VerifiedModelCatalog.createPollinationsFluxSpec()
       VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID, "GEMINI_IMAGE_STUDIO", imageSpec.id,
       VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID, VerifiedModelCatalog.DEPRECATED_IMAGE_MODEL_ID -> imageSpec
       VerifiedModelCatalog.FLASH_LITE_SLOT_ID, "GEMINI_FLASH_LITE", "GEMINI_FLASH",
-      VerifiedModelCatalog.DEFAULT_FLASH_LITE_MODEL_ID ->
+      VerifiedModelCatalog.DEFAULT_FLASH_LITE_MODEL_ID, "gemini-3.5-flash-lite" ->
         VerifiedModelCatalog.geminiFlashLite
-      VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID, "GEMINI_LIVE_AUDIO", VerifiedModelCatalog.DEFAULT_LIVE_AUDIO_MODEL_ID ->
+      VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID, "GEMINI_LIVE_AUDIO", VerifiedModelCatalog.DEFAULT_LIVE_AUDIO_MODEL_ID, "gemini-3.1-flash-live-preview" ->
         VerifiedModelCatalog.geminiLiveAudio
       VerifiedModelCatalog.GROQ_REASONING_SLOT_ID, "GROQ_HIGH_SPEED_REASONING", "GROQ_REASONING",
       groqReasoningSpec.id, VerifiedModelCatalog.DEFAULT_GROQ_REASONING_MODEL_ID -> groqReasoningSpec

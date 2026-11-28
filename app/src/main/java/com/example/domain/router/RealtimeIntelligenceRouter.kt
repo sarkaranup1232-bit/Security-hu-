@@ -268,10 +268,10 @@ class RealtimeIntelligenceRouter @Inject constructor(
 
     private val mapsKeywords =
       listOf(
-        "nearby ", "near me", "directions to", "route to", "google maps",
-        "restaurants near", "restaurants in ", "hotels near", "hotels in ",
-        "cafes near", "hospital near", "places to visit in", "how far is",
-        "distance from ", "map of ", "kothay ache", "কাছাকাছি ",
+        "nearby ", "near me", "nearest ", "closest ", "directions to", "route to", "google maps",
+        "restaurants near", "restaurants in ", "hotels near", "hotels in ", "pharmacy near",
+        "atm near", "petrol pump", "gas station near", "cafes near", "hospital near",
+        "places to visit in", "how far is", "distance from ", "map of ", "kothay ache", "কাছাকাছি ",
       )
   }
 }

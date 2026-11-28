@@ -1,7 +1,6 @@
 package com.example.ai.vision
 
 import android.graphics.Bitmap
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.ai.provider.api.GeminiApiService
 import com.example.ai.provider.dto.GeminiContent
 import com.example.ai.provider.dto.GeminiGenerateRequest
@@ -51,7 +50,6 @@ import okhttp3.Request
 
 @Singleton
 class LensIntelligenceService @Inject constructor(
-  private val firebaseAiLogicService: FirebaseAiLogicService,
   private val geminiApiService: GeminiApiService,
   private val searchService: SearchService,
   private val imageProcessor: ImageProcessor,
@@ -263,32 +261,8 @@ class LensIntelligenceService @Inject constructor(
       if (apiResult.isSuccess) return apiResult
     }
 
-    // 2. Firebase AI Logic (zero-key production Gemini Vision via Firebase App Check)
-    if (firebaseAiLogicService.isAvailable()) {
-      val bitmaps =
-        imagePayloads.mapNotNull { img ->
-          SafeBitmapDecoder.decodeBase64Safely(img.base64Data, maxDimensionPx = 1400)
-        }
-      if (bitmaps.isNotEmpty()) {
-        val modelId =
-          settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID }
-        val fbResult =
-          firebaseAiLogicService.generateMultimodalContent(
-            prompt = prompt,
-            bitmaps = bitmaps,
-            temperature = 0.25f,
-            modelId = modelId,
-          )
-        bitmaps.forEach { it.recycle() }
-        if (fbResult.isSuccess) {
-          return Result.success(fbResult.getOrThrow() to "Firebase AI (${firebaseAiLogicService.resolveTextModel(modelId)})")
-        }
-        return Result.failure(fbResult.exceptionOrNull() ?: IllegalStateException("Firebase AI Vision failed."))
-      }
-    }
-
     return Result.failure(
-      IllegalStateException("Vision analysis requires Firebase AI Logic initialization or a configured Gemini API key in Settings.")
+      IllegalStateException("Vision analysis requires a configured Gemini API key in Settings.")
     )
   }
 

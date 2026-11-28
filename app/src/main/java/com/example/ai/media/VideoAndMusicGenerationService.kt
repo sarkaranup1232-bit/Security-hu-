@@ -81,7 +81,7 @@ class VideoAndMusicGenerationService @Inject constructor(
     if (apiKey.isEmpty()) {
       return Result.failure(
         IllegalStateException(
-          "Video generation (Veo) requires a Gemini API key with Google AI Studio / Cloud Billing enabled in Settings. Firebase AI Logic Spark mode does not expose Veo predictLongRunning."
+          "Video generation (Veo) requires a Gemini API key with Google AI Studio / Cloud Billing enabled in Settings."
         )
       )
     }

@@ -1,6 +1,5 @@
 package com.example.ai.provider
 
-import com.example.ai.firebase.FirebaseAiLogicService
 import com.example.ai.provider.api.CloudflareWorkersAiService
 import com.example.ai.provider.api.GeminiApiService
 import com.example.ai.provider.api.GroqApiService
@@ -42,7 +41,6 @@ class OneTapApiActivationService @Inject constructor(
   private val groqApiService: GroqApiService,
   private val proxyApiService: ProxyApiService,
   private val securityValidator: SecurityValidator,
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
   private val cloudflareWorkersAiService: CloudflareWorkersAiService? = null,
   private val imageStudioDao: ImageStudioDao? = null,
 ) {
@@ -59,7 +57,6 @@ class OneTapApiActivationService @Inject constructor(
       settings.groqApiKey.isNotBlank() -> DetectedProviderKind.GROQ
       settings.cloudflareAccountId.isNotBlank() && settings.cloudflareApiToken.isNotBlank() ->
         DetectedProviderKind.CLOUDFLARE
-      firebaseAiLogicService?.isAvailable() == true -> DetectedProviderKind.FIREBASE_AI_LOGIC
       else -> DetectedProviderKind.UNKNOWN
     }
   }
@@ -108,7 +105,6 @@ class OneTapApiActivationService @Inject constructor(
       DetectedProviderKind.GEMINI -> probeGeminiKey(cleanKey, existingSettings, hasMicPermission)
       DetectedProviderKind.GROQ -> probeGroqKey(cleanKey, existingSettings, hasMicPermission)
       DetectedProviderKind.PROXY -> probeProxyEndpoint(existingSettings, hasMicPermission, cleanKey)
-      DetectedProviderKind.FIREBASE_AI_LOGIC -> buildFirebaseAiLogicOutcome(existingSettings, hasMicPermission)
       DetectedProviderKind.CLOUDFLARE -> probeCloudflareCredentials(existingSettings.cloudflareAccountId, cleanKey, existingSettings, hasMicPermission)
       DetectedProviderKind.UNKNOWN -> {
         val geminiAttempt = probeGeminiKey(cleanKey, existingSettings, hasMicPermission)
@@ -152,14 +148,9 @@ class OneTapApiActivationService @Inject constructor(
         ProviderHealthSnapshot(
           providerId = "gemini",
           displayName = "Google Gemini API",
-          status =
-            if (firebaseAiLogicService?.isAvailable() == true) ProviderConnectionHealth.CONNECTED
-            else ProviderConnectionHealth.NOT_CONFIGURED,
-          activeModelId =
-            if (firebaseAiLogicService?.isAvailable() == true) settings.hydrogenBackingModelId else "",
-          quotaDetail =
-            if (firebaseAiLogicService?.isAvailable() == true) "Firebase AI Logic App Check active"
-            else "No Gemini key configured",
+          status = ProviderConnectionHealth.NOT_CONFIGURED,
+          activeModelId = "",
+          quotaDetail = "No Gemini key configured",
           isFreeTier = true,
           lastCheckedAtMs = System.currentTimeMillis(),
         )
@@ -206,11 +197,6 @@ class OneTapApiActivationService @Inject constructor(
     persistProviderStatusesSafe(snapshots)
 
     if (primaryOutcome == null) {
-      if (firebaseAiLogicService?.isAvailable() == true) {
-        return buildFirebaseAiLogicOutcome(settings, hasMicPermission).let { out ->
-          out.copy(result = out.result.copy(providerSnapshots = snapshots))
-        }
-      }
       return OneTapActivationOutcome(
         result =
           OneTapActivationResult(
@@ -422,41 +408,6 @@ class OneTapApiActivationService @Inject constructor(
       )
     }
   }
-
-  private fun buildFirebaseAiLogicOutcome(
-    existingSettings: AppSettings,
-    hasMicPermission: Boolean,
-  ): OneTapActivationOutcome =
-    OneTapActivationOutcome(
-      result =
-        OneTapActivationResult(
-          status = ActivationHealthStatus.PARTIALLY_ACTIVE,
-          detectedProvider = DetectedProviderKind.FIREBASE_AI_LOGIC,
-          statusMessage =
-            "Firebase AI Logic + App Check active (Gemini 4 Hydrogen / Flash-Lite / Search ready). Free-first Image Studio uses Cloudflare Workers AI or local Studio when configured; Nano Banana requires Blaze billing or paid key.",
-          capabilities =
-            buildCapabilities(
-              chatAvailable = true,
-              visionAvailable = true,
-              imageGenAvailable = true,
-              researchAvailable = true,
-              micGranted = hasMicPermission,
-              docsAvailable = true,
-              reasoningAvailable = true,
-              videoAndMusicAvailable = false,
-            ),
-          discoveredModelIds =
-            listOf(
-              FirebaseAiLogicService.DEFAULT_TEXT_MODEL,
-              FirebaseAiLogicService.DEFAULT_PRO_MODEL,
-              FirebaseAiLogicService.DEFAULT_LITE_MODEL,
-              FirebaseAiLogicService.DEFAULT_IMAGE_MODEL,
-            ),
-          verifiedAtMs = System.currentTimeMillis(),
-          providerSnapshots = buildLocalSnapshots(existingSettings),
-        ),
-      updatedSettings = existingSettings,
-    )
 
   fun buildDeactivatedSettings(current: AppSettings): AppSettings =
     current.copy(
@@ -957,18 +908,12 @@ class OneTapApiActivationService @Inject constructor(
         providerId = "gemini",
         displayName = "Google Gemini API",
         status =
-          when {
-            settings.geminiApiKey.isNotBlank() -> ProviderConnectionHealth.API_KEY_SAVED
-            firebaseAiLogicService?.isAvailable() == true -> ProviderConnectionHealth.CONNECTED
-            else -> ProviderConnectionHealth.NOT_CONFIGURED
-          },
+          if (settings.geminiApiKey.isNotBlank()) ProviderConnectionHealth.API_KEY_SAVED
+          else ProviderConnectionHealth.NOT_CONFIGURED,
         activeModelId = settings.hydrogenBackingModelId,
         quotaDetail =
-          when {
-            settings.geminiApiKey.isNotBlank() -> "Key saved (${maskKey(settings.geminiApiKey)})"
-            firebaseAiLogicService?.isAvailable() == true -> "Firebase AI Logic App Check active"
-            else -> "Enter Gemini API key to activate"
-          },
+          if (settings.geminiApiKey.isNotBlank()) "Key saved (${maskKey(settings.geminiApiKey)})"
+          else "Enter Gemini API key to activate",
         isFreeTier = true,
       ),
       ProviderHealthSnapshot(
@@ -1035,7 +980,7 @@ class OneTapApiActivationService @Inject constructor(
         id = "chat",
         label = "AI Chat",
         available = chatAvailable,
-        detail = if (chatAvailable) "Streaming chat verified" else "Requires Firebase AI Logic or API key",
+        detail = if (chatAvailable) "Streaming chat verified" else "Requires Gemini or Groq API key",
       ),
       CapabilityActivationBadge(
         id = "reasoning",
@@ -1047,7 +992,7 @@ class OneTapApiActivationService @Inject constructor(
         id = "vision",
         label = "Vision & Photos",
         available = visionAvailable,
-        detail = if (visionAvailable) "Multimodal vision active" else "Requires Gemini or Firebase AI Logic",
+        detail = if (visionAvailable) "Multimodal vision active" else "Requires Gemini API key",
       ),
       CapabilityActivationBadge(
         id = "image_gen",

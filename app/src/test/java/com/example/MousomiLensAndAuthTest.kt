@@ -12,7 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
-import com.example.ai.firebase.FirebaseAiLogicService
+import com.example.core.voice.LiveConnectionManager
+import com.example.domain.model.VerifiedModelCatalog
 import com.example.ai.provider.api.GeminiApiService
 import com.example.ai.provider.dto.GeminiGenerateRequest
 import com.example.ai.provider.dto.GeminiGenerateResponse
@@ -236,7 +237,7 @@ class MousomiLensAndAuthTest {
     composeRule.onNodeWithTag("deep_space_neon_background").assertIsDisplayed()
     composeRule.onNodeWithTag("auth_screen_card").assertIsDisplayed()
     composeRule.onNodeWithText("Mousomi AI").assertIsDisplayed()
-    composeRule.onNodeWithText("App Check & Firebase Private Workspace").performScrollTo().assertIsDisplayed()
+    composeRule.onNodeWithText("Local-First Encrypted Workspace").performScrollTo().assertIsDisplayed()
 
     composeRule.onNodeWithTag("auth_reduced_motion_toggle").assertIsDisplayed().performClick()
 
@@ -495,14 +496,17 @@ class MousomiLensAndAuthTest {
   }
 
   @Test
-  fun `gemini model resolution preserves gemini-3_1-flash-lite and router handles banglish and typos`() {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-    val aiLogic = FirebaseAiLogicService(context, SecurityValidator())
-    assertEquals("gemini-3.1-flash-lite", aiLogic.resolveTextModel("gemini-3.1-flash-lite"))
-    assertEquals("gemini-4-carbon", aiLogic.resolveTextModel("gemini-4-carbon"))
-    assertEquals("gemini-4-hydrogen", aiLogic.resolveTextModel("gemini-4-hydrogen"))
-    assertEquals("gemini-4-neon", aiLogic.resolveTextModel("gemini-4-neon"))
-    assertEquals("gemini-3.8-flash", aiLogic.resolveTextModel("gemini-3.8-flash"))
+  fun `verified model catalog resolves flagship presets and router handles banglish and typos`() {
+    assertEquals("gemini-4-hydrogen", VerifiedModelCatalog.createHydrogenSpec("gemini-4-hydrogen").id)
+    assertEquals("gemini-3.8-flash", VerifiedModelCatalog.createFlash38Spec().id)
+    assertEquals(
+      "gemini-3.8-live",
+      VerifiedModelCatalog.DEFAULT_LIVE_AUDIO_MODEL_ID,
+    )
+    assertEquals(
+      "gemini-2.5-flash-native-audio-preview-12-2025",
+      LiveConnectionManager.FALLBACK_LIVE_MODEL_ID,
+    )
 
     val router = RealtimeIntelligenceRouter(TabularDataParser(Json { ignoreUnknownKeys = true }))
     assertEquals(
@@ -565,7 +569,6 @@ class MousomiLensAndAuthTest {
         override fun clearCache() = Unit
       }
     return LensIntelligenceService(
-      firebaseAiLogicService = FirebaseAiLogicService(context, SecurityValidator()),
       geminiApiService = fakeGeminiApi,
       searchService = fakeSearch,
       imageProcessor = ImageProcessor(context),

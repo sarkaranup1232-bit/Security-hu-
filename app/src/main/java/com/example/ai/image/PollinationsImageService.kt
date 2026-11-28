@@ -1,9 +1,5 @@
 package com.example.ai.image
 
-import com.example.ai.firebase.FirebaseAiLogicService
-import com.example.ai.provider.AiChatRequest
-import com.example.ai.provider.AiStreamEvent
-import com.example.ai.provider.AiTurn
 import com.example.ai.provider.api.GeminiApiService
 import com.example.ai.provider.dto.GeminiContent
 import com.example.ai.provider.dto.GeminiGenerateRequest
@@ -52,7 +48,6 @@ class PollinationsImageService @Inject constructor(
   private val okHttpClient: OkHttpClient,
   private val geminiApiService: GeminiApiService,
   private val storageManager: ImageStorageManager,
-  private val firebaseAiLogicService: FirebaseAiLogicService? = null,
 ) {
 
   fun buildImageUrl(
@@ -110,26 +105,6 @@ class PollinationsImageService @Inject constructor(
             ?.trim()
         }.getOrNull()
       if (!direct.isNullOrBlank()) return@withContext direct
-    }
-
-    if (firebaseAiLogicService?.isAvailable() == true) {
-      val viaFirebase =
-        runCatching {
-          val sb = StringBuilder()
-          firebaseAiLogicService.streamMultimodalChat(
-            AiChatRequest(
-              model = VerifiedModelCatalog.createFlash38Spec(),
-              systemPrompt = "",
-              turns = listOf(AiTurn(isUser = true, text = instruction)),
-              settings = settings,
-              temperature = 0.7,
-            )
-          ).collect { event ->
-            if (event is AiStreamEvent.Delta) sb.append(event.text)
-          }
-          sb.toString().trim()
-        }.getOrNull()
-      if (!viaFirebase.isNullOrBlank()) return@withContext viaFirebase
     }
 
     if (clean.length < 48) {

@@ -15,7 +15,7 @@ import com.example.data.local.db.ImageStudioDao
 import com.example.ai.image.CompositeImageGenerationProvider
 import com.example.ai.image.ImageGenerationProvider
 import com.example.core.voice.AndroidSpeechToTextEngine
-import com.example.core.voice.AndroidTextToSpeechEngine
+import com.example.core.voice.HybridTextToSpeechEngine
 import com.example.core.voice.SpeechToTextGateway
 import com.example.core.voice.TextToSpeechGateway
 import com.example.data.local.db.AddOnDao
@@ -27,7 +27,7 @@ import com.example.data.local.db.Part5Dao
 import com.example.data.local.db.TodoNoteDao
 import com.example.data.repository.ChatRepositoryImpl
 import com.example.data.repository.SettingsRepositoryImpl
-import com.example.data.auth.FirebaseAuthGateway
+import com.example.data.auth.GoogleAuthGateway
 import com.example.domain.auth.OptionalAuthGateway
 import com.example.domain.model.ProviderType
 import com.example.domain.orchestrator.AiOrchestrator
@@ -252,7 +252,7 @@ abstract class BindingsModule {
 
   @Binds
   @Singleton
-  abstract fun bindTtsGateway(impl: AndroidTextToSpeechEngine): TextToSpeechGateway
+  abstract fun bindTtsGateway(impl: HybridTextToSpeechEngine): TextToSpeechGateway
 
   @Binds
   @IntoMap
@@ -278,7 +278,7 @@ abstract class BindingsModule {
   @Binds
   @Singleton
   abstract fun bindOptionalAuthGateway(
-    impl: FirebaseAuthGateway,
+    impl: GoogleAuthGateway,
   ): OptionalAuthGateway
 
   @Binds

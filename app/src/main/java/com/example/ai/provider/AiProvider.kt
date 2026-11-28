@@ -19,6 +19,8 @@ data class AiChatRequest(
   val turns: List<AiTurn>,
   val settings: AppSettings,
   val temperature: Double = 0.7,
+  val enableGoogleSearchTool: Boolean = false,
+  val enableGoogleMapsTool: Boolean = false,
 )
 
 sealed interface AiStreamEvent {

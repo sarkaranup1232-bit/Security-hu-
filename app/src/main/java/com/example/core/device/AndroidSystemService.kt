@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
+import com.example.core.location.LiveLocationAgent
 import com.example.core.voice.HotwordCapabilityManager
 import com.example.data.repository.AddOnRepository
 import com.example.domain.model.DeviceActionCategory
@@ -55,6 +56,7 @@ class AndroidSystemService @Inject constructor(
   @ApplicationContext private val context: Context,
   private val hotwordCapabilityManager: HotwordCapabilityManager,
   private val addOnRepository: AddOnRepository? = null,
+  private val liveLocationAgent: LiveLocationAgent? = null,
 ) {
 
   suspend fun adjustVolume(
@@ -213,6 +215,26 @@ class AndroidSystemService @Inject constructor(
           "Location permission is not granted. Enable Location in App Permissions or review Location Settings (foreground on-demand only).",
       )
     }
+    if (liveLocationAgent != null) {
+      val snapshot = liveLocationAgent.getOnDemandLocationSnapshot()
+      if (snapshot != null) {
+        val lat = String.format(Locale.US, "%.4f", snapshot.latitude)
+        val lon = String.format(Locale.US, "%.4f", snapshot.longitude)
+        val shareLink = "https://maps.google.com/?q=$lat,$lon"
+        val mapsNote =
+          if (snapshot.isMapsAppInstalled) "Google Maps installed & ready for navigation."
+          else "Shareable Google Maps link ready."
+        return recordSuccess(
+          category = DeviceActionCategory.SYSTEM_SETTINGS,
+          command = "Check Location",
+          targetLabel = snapshot.formattedArea.ifBlank { "Current Location" },
+          status = "Location Read",
+          detail =
+            "Current area: ${snapshot.formattedArea} ($lat, $lon, accuracy ~${snapshot.accuracyMeters}m). $mapsNote\n$shareLink",
+        )
+      }
+    }
+
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
       ?: return recordFailure(
         category = DeviceActionCategory.SYSTEM_SETTINGS,

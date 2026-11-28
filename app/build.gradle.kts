@@ -1,12 +1,8 @@
-import groovy.json.JsonSlurper
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
   alias(libs.plugins.hilt.android)
   alias(libs.plugins.kotlin.serialization)
 }
@@ -125,98 +121,6 @@ android {
 secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
-
-val validateGoogleServicesConfig by tasks.registering {
-  group = "verification"
-  description =
-    "Validates app/google-services.json package name ($expectedPackageName) and OAuth Web Client ID."
-  val googleServicesFile = layout.projectDirectory.file("google-services.json").asFile
-  val requiredPackage = expectedPackageName
-  doLast {
-    if (!googleServicesFile.exists() || googleServicesFile.length() == 0L) {
-      throw GradleException(
-        "Missing app/google-services.json. Add a real Firebase google-services.json for " +
-          "$requiredPackage (or configure GOOGLE_SERVICES_JSON_BASE64 in CI) before building a signed Release APK."
-      )
-    }
-    val root = JsonSlurper().parse(googleServicesFile) as? Map<*, *>
-      ?: throw GradleException("Invalid JSON in app/google-services.json.")
-    val projectInfo = root["project_info"] as? Map<*, *>
-    val projectId = projectInfo?.get("project_id")?.toString()?.trim().orEmpty()
-    if (
-      projectId.isEmpty() ||
-        projectId.equals("remixed-project-id", ignoreCase = true) ||
-        projectId.contains("placeholder", ignoreCase = true)
-    ) {
-      throw GradleException(
-        "app/google-services.json has a missing or placeholder project_info.project_id ('$projectId')."
-      )
-    }
-
-    val clients = root["client"] as? List<*> ?: emptyList<Any>()
-    val matchingClient = clients.filterIsInstance<Map<*, *>>().firstOrNull { client ->
-      val clientInfo = client["client_info"] as? Map<*, *>
-      val androidInfo = clientInfo?.get("android_client_info") as? Map<*, *>
-      androidInfo?.get("package_name")?.toString() == requiredPackage
-    } ?: throw GradleException(
-      "app/google-services.json does not contain an Android client for package_name '$requiredPackage'."
-    )
-
-    val oauthClients = matchingClient["oauth_client"] as? List<*> ?: emptyList<Any>()
-    val webClient = oauthClients.filterIsInstance<Map<*, *>>().firstOrNull { oauth ->
-      val typeNum = (oauth["client_type"] as? Number)?.toInt()
-      val clientId = oauth["client_id"]?.toString()?.trim().orEmpty()
-      val lower = clientId.lowercase()
-      typeNum == 3 &&
-        clientId.length >= 20 &&
-        !lower.startsWith("missing-") &&
-        !lower.startsWith("your_") &&
-        !lower.contains("placeholder") &&
-        clientId.contains("-") &&
-        clientId.contains(".")
-    } ?: throw GradleException(
-      "app/google-services.json client '$requiredPackage' is missing a valid OAuth Web Client ID " +
-        "(oauth_client with client_type = 3). Register SHA-1/SHA-256 and enable Google Sign-In in Firebase Console, then re-download google-services.json."
-    )
-
-    val webClientId = webClient["client_id"]?.toString()?.trim().orEmpty()
-    logger.lifecycle(
-      "Validated app/google-services.json for project '$projectId', package '$requiredPackage' (Web Client ID present: ${webClientId.take(12)}...)."
-    )
-  }
-}
-
-val verifyReleaseGoogleServicesOutput by tasks.registering {
-  group = "verification"
-  description = "Verifies that Google Services plugin generated default_web_client_id for Release."
-  val generatedValuesFile =
-    layout.buildDirectory.file("generated/res/processReleaseGoogleServices/values/values.xml")
-  doLast {
-    val file = generatedValuesFile.get().asFile
-    if (!file.exists()) {
-      throw GradleException(
-        "Google Services plugin did not generate ${file.absolutePath}. Ensure app/google-services.json is valid."
-      )
-    }
-    val text = file.readText()
-    val match = Regex("<string name=\"default_web_client_id\"[^>]*>([^<]+)</string>").find(text)
-    val value = match?.groupValues?.getOrNull(1)?.trim().orEmpty()
-    if (value.isBlank() || value.equals("missing-google-services-json", ignoreCase = true)) {
-      throw GradleException(
-        "Generated Release resources do not contain a valid default_web_client_id."
-      )
-    }
-    logger.lifecycle("Verified generated Release default_web_client_id (${value.take(12)}...).")
-  }
-}
-
-tasks.matching { it.name == "processReleaseGoogleServices" }.configureEach {
-  dependsOn(validateGoogleServicesConfig)
-  finalizedBy(verifyReleaseGoogleServicesOutput)
 }
 
 configurations.all {
@@ -229,15 +133,14 @@ configurations.all {
 // This makes it easy to add them back in the future if needed.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
-  implementation(platform(libs.firebase.bom))
-  implementation(libs.firebase.ai)
-  implementation(libs.firebase.appcheck.recaptcha)
-  implementation(libs.firebase.appcheck.debug)
-  implementation(libs.firebase.firestore)
-  implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
+  implementation(libs.androidx.media3.transformer)
+  implementation(libs.androidx.media3.effect)
+  implementation(libs.androidx.media3.common)
+  implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.ui)
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.camera.camera2)
@@ -246,6 +149,7 @@ dependencies {
   implementation(libs.androidx.camera.view)
   implementation(libs.mlkit.vision.objectdetection)
   implementation(libs.play.services.mlkit.subject.segmentation)
+  implementation(libs.play.services.location)
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)

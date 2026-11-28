@@ -220,6 +220,31 @@ data class ImageStudioUiState(
   val lastEditPlan: EditPlan? = null,
 )
 
+data class MediaStudioUiState(
+  val sourceUriString: String? = null,
+  val sourceDisplayName: String = "",
+  val sourceDurationMs: Long = 0L,
+  val sourceWidth: Int = 0,
+  val sourceHeight: Int = 0,
+  val trimStartMs: Long = 0L,
+  val trimEndMs: Long = 0L,
+  val aspectPreset: com.example.multimodal.video.VideoAspectPreset = com.example.multimodal.video.VideoAspectPreset.ORIGINAL,
+  val overlayCaption: String = "",
+  val isBusy: Boolean = false,
+  val exportProgressPercent: Int = 0,
+  val statusMessage: String? = null,
+  val errorMessage: String? = null,
+  val exportedVideoPath: String? = null,
+  val exportedVideoDisplayPath: String? = null,
+  val extractedAudioPath: String? = null,
+  val extractedAudioDisplayPath: String? = null,
+  val lyricsLrcText: String = "",
+  val lyricsPlainText: String = "",
+  val socialCaptionDraft: String = "",
+  val lyricsDisclosure: String = "",
+  val showLrcTimestamps: Boolean = true,
+)
+
 data class MousomiUiState(
   val activeConversationId: String = "conv_default",
   val conversations: List<DomainConversation> = emptyList(),
@@ -238,6 +263,8 @@ data class MousomiUiState(
   val proxyBaseUrl: String = "",
   val geminiApiKey: String = "",
   val groqApiKey: String = "",
+  val googleCloudTtsApiKey: String = "",
+  val googleWebClientId: String = "",
   val cloudflareAccountId: String = "",
   val cloudflareApiToken: String = "",
   val strictFreeImageOnly: Boolean = false,
@@ -305,6 +332,7 @@ data class MousomiUiState(
   val isCompletedPulseActive: Boolean = false,
   val pendingNavigateToLens: Boolean = false,
   val pendingNavigateToImageStudio: Boolean = false,
+  val pendingNavigateToMediaStudio: Boolean = false,
   val authSession: com.example.domain.auth.AuthUserSession = com.example.domain.auth.AuthUserSession(),
   val screenSelectionState: ScreenSelectionUiState = ScreenSelectionUiState(),
   val attachedVisualsByUri: Map<String, AttachedVisualItem> = emptyMap(),
@@ -315,6 +343,7 @@ data class MousomiUiState(
   val isResearchPanelExpanded: Boolean = true,
   val pendingSubstitutionPrompt: ModelSubstitutionPrompt? = null,
   val imageStudioState: ImageStudioUiState = ImageStudioUiState(),
+  val mediaStudioState: MediaStudioUiState = MediaStudioUiState(),
   val batchImageItems: List<BatchImageItemState> = emptyList(),
   val isBatchRunning: Boolean = false,
   val assistantSessionPhase: AssistantSessionPhase = AssistantSessionPhase.INACTIVE,
@@ -354,6 +383,13 @@ data class MousomiUiState(
   val activeChatSearchMatchIds: List<String> = emptyList(),
   val activeChatSearchMatchIndex: Int = 0,
   val scrollToMessageId: String? = null,
+  val isLiveCameraPipVisible: Boolean = false,
+  val isLiveCameraFront: Boolean = false,
+  val isLiveCameraTorchEnabled: Boolean = false,
+  val latestLocationSnapshot: com.example.core.location.DeviceLocationSnapshot? = null,
+  val isMapsAppInstalled: Boolean = false,
+  val isResolvingLocation: Boolean = false,
+  val showMapsQuickStrip: Boolean = false,
 ) {
   val pendingAttachment: AttachmentPreview?
     get() = pendingAttachments.firstOrNull()
@@ -376,6 +412,7 @@ data class MousomiUiState(
         screenShareStatus != ScreenShareStatus.STOPPED ||
         screenSelectionState.isActive ||
         imageStudioState.isBusy ||
+        mediaStudioState.isBusy ||
         isBatchRunning ||
         accessibilityState.isWorkflowRunning
 

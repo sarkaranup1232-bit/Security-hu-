@@ -179,6 +179,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -190,6 +191,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 @AndroidEntryPoint
 class MediaProjectionCaptureService : Service() {
@@ -203,6 +205,7 @@ class MediaProjectionCaptureService : Service() {
   @Inject lateinit var smartCropEngine: SmartCropEngine
   @Inject lateinit var imageAttachmentManager: ImageAttachmentManager
   @Inject lateinit var floatingSessionStore: FloatingAssistantSessionStore
+  @Inject lateinit var geminiLiveVoiceEngine: com.example.core.voice.GeminiLiveVoiceEngine
 
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private var captureJob: Job? = null
@@ -696,6 +699,27 @@ class MediaProjectionCaptureService : Service() {
         }
       withContext(Dispatchers.IO) {
         sessionManager.ingestCapturedBitmap(cropped)
+        if (geminiLiveVoiceEngine.isSocketConnected()) {
+          val maxDim = 640
+          val w = cropped.width
+          val h = cropped.height
+          val scaled =
+            if (w > maxDim || h > maxDim) {
+              val ratio = kotlin.math.min(maxDim.toFloat() / w, maxDim.toFloat() / h)
+              Bitmap.createScaledBitmap(
+                cropped,
+                (w * ratio).toInt().coerceAtLeast(1),
+                (h * ratio).toInt().coerceAtLeast(1),
+                true,
+              )
+            } else {
+              cropped
+            }
+          val out = java.io.ByteArrayOutputStream()
+          scaled.compress(Bitmap.CompressFormat.JPEG, 70, out)
+          if (scaled !== cropped) scaled.recycle()
+          geminiLiveVoiceEngine.sendVisualFrame(out.toByteArray())
+        }
         cropped.recycle()
       }
     } catch (t: Throwable) {
@@ -2630,7 +2654,7 @@ open class MousomiOverlayService : Service() {
     }
     scope.launch {
       val settings = settingsRepository.getSettingsSnapshot()
-      if (geminiLiveVoiceEngine.isFirebaseAvailable()) {
+      if (geminiLiveVoiceEngine.isLiveApiConfigured(settings.geminiApiKey)) {
         voiceController.playActivationChime(settings.voicePreferences)
         geminiLiveVoiceEngine.startSession(
           preferences = settings.voicePreferences,
@@ -3344,109 +3368,149 @@ open class MousomiOverlayService : Service() {
     overlayQueryJob =
       scope.launch {
         overlayResponseState.value = AiResponseState.Loading
-        val prepared =
-          if (attachmentPreviews.isNotEmpty()) {
-            visualQueryProcessor.prepareQuery(clean, attachmentPreviews)
-          } else {
-            VisualQueryProcessor.PreparedVisualQuery(
-              userDisplayPrompt = clean,
-              modelPrompt = clean,
-              payloads = emptyList(),
-            )
-          }
-
-        val effectivePayloads = prepared.payloads.toMutableList()
-        if (effectivePayloads.isEmpty() && isScreenShareLive) {
-          val activeBox = overrideCropBox ?: overlayConfirmedSelectionBox.value
-          val shareFrame =
-            visualQueryProcessor.prepareScreenSharePayload(
-              screenShareSessionManager = screenShareSessionManager,
-              screenshotCaptureManager = screenshotCaptureManager,
-              smartCropEngine = smartCropEngine,
-              cropBox = activeBox,
-            )
-          if (shareFrame != null) {
-            effectivePayloads.add(shareFrame.payload)
-          }
-        }
-
-        val assistantTurnId =
-          floatingSessionStore.appendUserTurnAndPrepareAssistantPlaceholder(
-            userDisplayText = prepared.userDisplayPrompt,
-            attachmentUris = attachmentUris,
-          )
-        floatingSessionStore.updatePromptText("")
-
-        val historyMessages =
-          snapshotTurns
-            .filter { it.text.isNotBlank() }
-            .takeLast(12)
-            .map { turn ->
-              DomainMessage(
-                id = turn.id,
-                conversationId = "overlay_quick",
-                isUser = turn.isUser,
-                text = turn.text,
-                timestampMs = turn.timestampMs,
-                imageUris = turn.attachmentUris,
-                modelUsed = turn.modelLabel.takeIf { it.isNotBlank() },
+        var assistantTurnId: String? = null
+        var latestModelLabel = floatingSessionStore.state.value.activeModelLabel
+        try {
+          val prepared =
+            if (attachmentPreviews.isNotEmpty()) {
+              visualQueryProcessor.prepareQuery(clean, attachmentPreviews)
+            } else {
+              VisualQueryProcessor.PreparedVisualQuery(
+                userDisplayPrompt = clean,
+                modelPrompt = clean,
+                payloads = emptyList(),
               )
             }
 
-        var latestModelLabel = floatingSessionStore.state.value.activeModelLabel
-        aiOrchestrator
-          .processMessage(
-            OrchestrationRequest(
-              conversationId = "overlay_quick",
-              userPrompt = prepared.modelPrompt,
-              historyMessages = historyMessages,
-              currentTurnImages = effectivePayloads,
-              requestedModelId = VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID,
-              imageGenerationRequested = forceImgGen || explicitEditMode,
-              explicitImageEditRequested = explicitEditMode,
+          val effectivePayloads = prepared.payloads.toMutableList()
+          val activeBox = overrideCropBox ?: overlayConfirmedSelectionBox.value
+          if (effectivePayloads.isEmpty() && isScreenShareLive) {
+            val shareFrame =
+              visualQueryProcessor.prepareScreenSharePayload(
+                screenShareSessionManager = screenShareSessionManager,
+                screenshotCaptureManager = screenshotCaptureManager,
+                smartCropEngine = smartCropEngine,
+                cropBox = activeBox,
+              )
+            if (shareFrame != null) {
+              effectivePayloads.add(shareFrame.payload)
+            }
+          }
+          if (effectivePayloads.isEmpty() && activeBox != null) {
+            visualQueryProcessor.prepareAssistantScreenshotPayload(
+              screenshotCaptureManager = screenshotCaptureManager,
+              smartCropEngine = smartCropEngine,
+              cropBox = activeBox,
+            )?.let { effectivePayloads.add(it.payload) }
+          }
+
+          val createdTurnId =
+            floatingSessionStore.appendUserTurnAndPrepareAssistantPlaceholder(
+              userDisplayText = prepared.userDisplayPrompt,
+              attachmentUris = attachmentUris,
             )
-          )
-          .collect { event ->
-            when (event) {
-              is OrchestrationEvent.Routed -> {
-                latestModelLabel = event.decision.selectedModel.displayName
-                floatingSessionStore.setActiveModelLabel(latestModelLabel)
+          assistantTurnId = createdTurnId
+          floatingSessionStore.updatePromptText("")
+
+          val historyMessages =
+            snapshotTurns
+              .filter { it.text.isNotBlank() }
+              .takeLast(12)
+              .map { turn ->
+                DomainMessage(
+                  id = turn.id,
+                  conversationId = "overlay_quick",
+                  isUser = turn.isUser,
+                  text = turn.text,
+                  timestampMs = turn.timestampMs,
+                  imageUris = turn.attachmentUris,
+                  modelUsed = turn.modelLabel.takeIf { it.isNotBlank() },
+                )
               }
-              is OrchestrationEvent.StateChanged -> {
-                overlayResponseState.value = event.state
-                when (val s = event.state) {
-                  is AiResponseState.Streaming -> {
-                    floatingSessionStore.updateAssistantTurn(
-                      assistantTurnId = assistantTurnId,
-                      text = s.partialText,
-                      modelLabel = latestModelLabel,
-                    )
+
+          withTimeout(55_000L) {
+            aiOrchestrator
+              .processMessage(
+                OrchestrationRequest(
+                  conversationId = "overlay_quick",
+                  userPrompt = prepared.modelPrompt,
+                  historyMessages = historyMessages,
+                  currentTurnImages = effectivePayloads,
+                  requestedModelId = VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID,
+                  imageGenerationRequested = forceImgGen || explicitEditMode,
+                  explicitImageEditRequested = explicitEditMode,
+                )
+              )
+              .collect { event ->
+                when (event) {
+                  is OrchestrationEvent.Routed -> {
+                    latestModelLabel = event.decision.selectedModel.displayName
+                    floatingSessionStore.setActiveModelLabel(latestModelLabel)
                   }
-                  is AiResponseState.Completed -> {
-                    floatingSessionStore.updateAssistantTurn(
-                      assistantTurnId = assistantTurnId,
-                      text = s.fullText,
-                      modelLabel = latestModelLabel,
-                    )
-                    floatingSessionStore.setStatusBanner(null)
-                    val settings = settingsRepository.getSettingsSnapshot()
-                    if (settings.voicePreferences.autoSpeakResponses || isFloatingLivePopupMode.value) {
-                      voiceController.speakResponse("overlay_ans", s.fullText, settings.voicePreferences)
+                  is OrchestrationEvent.StateChanged -> {
+                    overlayResponseState.value = event.state
+                    when (val s = event.state) {
+                      is AiResponseState.Streaming -> {
+                        floatingSessionStore.updateAssistantTurn(
+                          assistantTurnId = createdTurnId,
+                          text = s.partialText,
+                          modelLabel = latestModelLabel,
+                        )
+                      }
+                      is AiResponseState.Completed -> {
+                        floatingSessionStore.updateAssistantTurn(
+                          assistantTurnId = createdTurnId,
+                          text = s.fullText,
+                          modelLabel = latestModelLabel,
+                        )
+                        floatingSessionStore.setStatusBanner(null)
+                        val settings = settingsRepository.getSettingsSnapshot()
+                        if (settings.voicePreferences.autoSpeakResponses || isFloatingLivePopupMode.value) {
+                          voiceController.speakResponse("overlay_ans", s.fullText, settings.voicePreferences)
+                        }
+                      }
+                      is AiResponseState.Error -> {
+                        floatingSessionStore.updateAssistantTurn(
+                          assistantTurnId = createdTurnId,
+                          text = s.message,
+                          modelLabel = latestModelLabel,
+                        )
+                        floatingSessionStore.setStatusBanner(s.message)
+                      }
+                      AiResponseState.Cancelled -> Unit
+                      else -> Unit
                     }
-                  }
-                  is AiResponseState.Error -> {
-                    floatingSessionStore.updateAssistantTurn(
-                      assistantTurnId = assistantTurnId,
-                      text = s.message,
-                      modelLabel = latestModelLabel,
-                    )
                   }
                   else -> Unit
                 }
               }
-              else -> Unit
-            }
           }
+        } catch (ce: CancellationException) {
+          overlayResponseState.value = AiResponseState.Cancelled
+          throw ce
+        } catch (t: Throwable) {
+          val msg = t.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: "Overlay analysis timed out or could not reach AI provider."
+          overlayResponseState.value = AiResponseState.Error(msg)
+          floatingSessionStore.setStatusBanner(msg)
+          assistantTurnId?.let { tid ->
+            floatingSessionStore.updateAssistantTurn(
+              assistantTurnId = tid,
+              text = msg,
+              modelLabel = latestModelLabel,
+            )
+          }
+        } finally {
+          val st = overlayResponseState.value
+          if (st is AiResponseState.Loading ||
+            st is AiResponseState.Thinking ||
+            st is AiResponseState.Searching ||
+            st is AiResponseState.Generating ||
+            st is AiResponseState.Streaming
+          ) {
+            overlayResponseState.value = AiResponseState.Idle
+          }
+        }
       }
   }
 
