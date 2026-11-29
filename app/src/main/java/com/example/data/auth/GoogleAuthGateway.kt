@@ -58,11 +58,18 @@ class GoogleAuthGateway @Inject constructor(
   private val sessionFlow = MutableStateFlow(AuthUserSession())
   private val beforeSignOutHooks = CopyOnWriteArrayList<() -> Unit>()
 
+  @Volatile private var cachedWebClientId: String = ""
+
   private object Keys {
     val SAVED_SESSION_JSON = stringPreferencesKey("saved_session_json")
   }
 
   init {
+    scope.launch {
+      settingsRepository.observeSettings().collect { settings ->
+        cachedWebClientId = settings.googleWebClientId.trim()
+      }
+    }
     scope.launch {
       loadPersistedSession()?.let { restored ->
         sessionFlow.value = restored
@@ -186,13 +193,24 @@ class GoogleAuthGateway @Inject constructor(
     val fromSettings =
       runCatching { settingsRepository.getSettingsSnapshot().googleWebClientId.trim() }
         .getOrDefault("")
-    if (fromSettings.isNotBlank()) return fromSettings
+    if (fromSettings.isNotBlank()) {
+      cachedWebClientId = fromSettings
+      return fromSettings
+    }
     return resolveResourceWebClientId()
   }
 
   private fun resolveWebClientIdSync(): String {
-    val current = runCatching { kotlinx.coroutines.runBlocking { settingsRepository.getSettingsSnapshot().googleWebClientId.trim() } }.getOrDefault("")
-    if (current.isNotBlank()) return current
+    val cached = cachedWebClientId
+    if (cached.isNotBlank()) return cached
+    val immediateState =
+      (settingsRepository.observeSettings() as? kotlinx.coroutines.flow.StateFlow<*>)?.value
+        as? com.example.domain.model.AppSettings
+    val immediateId = immediateState?.googleWebClientId?.trim().orEmpty()
+    if (immediateId.isNotBlank()) {
+      cachedWebClientId = immediateId
+      return immediateId
+    }
     return resolveResourceWebClientId()
   }
 

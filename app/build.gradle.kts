@@ -109,9 +109,13 @@ android {
         }
         testTask.maxHeapSize = "1536m"
         testTask.maxParallelForks = 1
-        testTask.forkEvery = 6
+        testTask.forkEvery = 12
         testTask.jvmArgs("-XX:+UseG1GC", "-XX:MaxMetaspaceSize=512m")
         testTask.systemProperty("robolectric.logging", "none")
+        testTask.reports {
+          junitXml.required.set(true)
+          html.required.set(true)
+        }
         testTask.testLogging {
           events("failed", "skipped")
           exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT

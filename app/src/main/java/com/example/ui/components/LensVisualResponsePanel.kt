@@ -1,6 +1,6 @@
 package com.example.ui.components
 
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -60,6 +60,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +83,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.core.image.SafeBitmapDecoder
 import com.example.domain.model.LensAnalysisResult
 import com.example.domain.model.LensAnnotatedComponent
 import com.example.domain.model.LensCalloutColor
@@ -92,6 +94,8 @@ import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.NeonPurple
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -765,9 +769,12 @@ private fun AnnotatedCaptureCard(
   onToggleAnnotations: () -> Unit,
 ) {
   val bitmap =
-    remember(filePath) {
-      runCatching { BitmapFactory.decodeFile(filePath) }.getOrNull()
-    }
+    produceState<Bitmap?>(initialValue = null, key1 = filePath) {
+      value =
+        withContext(Dispatchers.IO) {
+          SafeBitmapDecoder.decodeFileSafely(filePath, maxDimensionPx = 1440)
+        }
+    }.value
   val aspect =
     remember(bitmap) {
       if (bitmap != null && bitmap.height > 0) {
@@ -941,8 +948,20 @@ private fun ComparisonResultCard(
   comparison: LensComparisonResult,
   onDismiss: () -> Unit,
 ) {
-  val bmp1 = remember(comparison.firstImagePath) { runCatching { BitmapFactory.decodeFile(comparison.firstImagePath) }.getOrNull() }
-  val bmp2 = remember(comparison.secondImagePath) { runCatching { BitmapFactory.decodeFile(comparison.secondImagePath) }.getOrNull() }
+  val bmp1 =
+    produceState<Bitmap?>(initialValue = null, key1 = comparison.firstImagePath) {
+      value =
+        withContext(Dispatchers.IO) {
+          SafeBitmapDecoder.decodeFileSafely(comparison.firstImagePath, maxDimensionPx = 720)
+        }
+    }.value
+  val bmp2 =
+    produceState<Bitmap?>(initialValue = null, key1 = comparison.secondImagePath) {
+      value =
+        withContext(Dispatchers.IO) {
+          SafeBitmapDecoder.decodeFileSafely(comparison.secondImagePath, maxDimensionPx = 720)
+        }
+    }.value
 
   GlassSectionCard(borderColor = NeonPurple.copy(alpha = 0.7f)) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

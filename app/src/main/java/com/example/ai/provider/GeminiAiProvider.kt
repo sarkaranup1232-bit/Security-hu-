@@ -125,6 +125,12 @@ class GeminiAiProvider @Inject constructor(
         } else {
           throw httpEx
         }
+      } catch (apiEx: AiProviderException) {
+        if (apiEx.httpStatusCode == 400 && requestedTools != null) {
+          executeStream(payload.copy(tools = null))
+        } else {
+          throw apiEx
+        }
       }
 
       lastUsage?.let { emit(AiStreamEvent.Usage(it)) }

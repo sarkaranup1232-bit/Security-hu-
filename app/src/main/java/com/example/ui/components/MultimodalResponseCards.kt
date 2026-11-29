@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Apps
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -868,7 +868,7 @@ private fun SourceCitationsBlockCard(
               fontWeight = FontWeight.SemiBold,
             )
             Icon(
-              imageVector = Icons.Outlined.OpenInNew,
+              imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
               contentDescription = "Open source ${src.url}",
               modifier = Modifier.size(15.dp),
               tint = if (canOpen) MaterialTheme.colorScheme.primary else colors.mutedText,

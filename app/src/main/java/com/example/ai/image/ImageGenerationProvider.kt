@@ -451,43 +451,6 @@ class CompositeImageGenerationProvider @Inject constructor(
     }
   }
 
-  private suspend fun executeViaPollinations(
-    request: ImageGenerationRequest,
-    collector: FlowCollector<ImageGenerationEvent>,
-  ): Boolean {
-    val service = pollinationsImageService ?: return false
-    val result =
-      service.generateImage(
-        prompt = request.prompt,
-        width = request.aspectWidth,
-        height = request.aspectHeight,
-        seed = request.seed,
-        enhancePromptEnabled = request.enhancePrompt,
-        settings = request.settings,
-        parentMediaId = request.parentMediaId,
-        rootMediaId = request.rootMediaId,
-        nextVersionNumber = request.nextVersionNumber,
-        editInstruction = request.editInstruction,
-        onStage = { stage -> collector.emit(ImageGenerationEvent.Stage(stage)) },
-      )
-    return result.fold(
-      onSuccess = { generated ->
-        persistTaskAndAssetSafe(request, generated, "pollinations_flux", "pollinations:flux")
-        collector.emit(ImageGenerationEvent.Success(generated))
-        true
-      },
-      onFailure = { err ->
-        collector.emit(
-          ImageGenerationEvent.Failure(
-            message = err.localizedMessage ?: "Pollinations.ai image generation failed.",
-            terminalStatus = ImageGenerationStatus.FAILED,
-          )
-        )
-        false
-      },
-    )
-  }
-
   private suspend fun executeViaCloudflare(
     request: ImageGenerationRequest,
     settings: AppSettings,

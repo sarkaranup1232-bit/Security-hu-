@@ -587,11 +587,13 @@ object VerifiedModelCatalog {
       IMAGE_STUDIO_SLOT_ID, GEMINI_IMAGE_GEN_ID -> createImageStudioSpec(settings.imageModelId)
       FLASH_LITE_SLOT_ID, "gemini_flash", GEMINI_2_5_PRO_ID -> createCarbonSpec()
       LIVE_AUDIO_SLOT_ID, GEMINI_LIVE_NATIVE_AUDIO_ID -> geminiLiveAudio
-      GROQ_REASONING_SLOT_ID, "groq_reasoning", GROQ_LLAMA_70B_ID ->
+      GROQ_REASONING_SLOT_ID, "groq_reasoning" ->
         createGroqReasoningSpec(settings.groqReasoningModelId)
+      GROQ_LLAMA_70B_ID -> groqLlama70b
       GROQ_QWEN_3_8_27B_ID -> createGroqReasoningSpec(GROQ_QWEN_3_8_27B_ID)
-      GROQ_HELPER_GUARD_SLOT_ID, GROQ_LLAMA_8B_ID ->
+      GROQ_HELPER_GUARD_SLOT_ID ->
         createGroqHelperGuardSpec(settings.groqHelperGuardModelId)
+      GROQ_LLAMA_8B_ID -> groqLlama8bInstant
       GROQ_VISION_11B_ID -> groqVision11b
       MOUSOMI_AUTO_SLOT_ID, "auto" -> mousomiAuto
       else -> createHydrogenSpec(settings.hydrogenBackingModelId)

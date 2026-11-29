@@ -40,6 +40,7 @@ import com.example.core.device.ResolvedContact
 import com.example.core.device.SocialIntegrationManager
 import com.example.core.image.ImageProcessor
 import com.example.core.image.ImageStudioFacade
+import com.example.core.image.SafeBitmapDecoder
 import com.example.core.notifications.NotificationIntelligenceEngine
 import com.example.core.performance.SmartPerformanceMonitor
 import com.example.core.permissions.EmergencyStopController
@@ -170,6 +171,7 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -179,6 +181,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class MousomiViewModel @Inject constructor(
@@ -1960,23 +1963,38 @@ class MousomiViewModel @Inject constructor(
     onRefreshPermissions()
   }
 
-  private fun decodeFileToProcessedImage(filePath: String): ProcessedImagePayload? {
-    return runCatching {
-      val file = File(filePath)
-      if (!file.exists()) return null
-      val bytes = file.readBytes()
-      val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-      BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-      ProcessedImagePayload(
-        uriString = Uri.fromFile(file).toString(),
-        mimeType = if (filePath.endsWith("jpg", true) || filePath.endsWith("jpeg", true)) "image/jpeg" else "image/png",
-        base64Data = Base64.encodeToString(bytes, Base64.NO_WRAP),
-        width = bounds.outWidth.coerceAtLeast(1),
-        height = bounds.outHeight.coerceAtLeast(1),
-        byteSize = bytes.size,
-      )
-    }.getOrNull()
-  }
+  private suspend fun decodeFileToProcessedImage(filePath: String): ProcessedImagePayload? =
+    withContext(Dispatchers.IO) {
+      runCatching {
+        val file = File(filePath)
+        if (!file.exists() || file.length() <= 0L) return@withContext null
+        val uriString = Uri.fromFile(file).toString()
+        val processedViaPipeline = imageProcessor.processUri(uriString).getOrNull()
+        if (processedViaPipeline != null) return@withContext processedViaPipeline
+
+        val decoded = SafeBitmapDecoder.decodeFileSafely(file.absolutePath, maxDimensionPx = 1536)
+          ?: return@withContext null
+        try {
+          val scaled = SafeBitmapDecoder.scaleDownIfExceeds(decoded, maxDimensionPx = 1536)
+          val baos = ByteArrayOutputStream()
+          scaled.compress(Bitmap.CompressFormat.JPEG, 88, baos)
+          val encodedBytes = baos.toByteArray()
+          val w = scaled.width.coerceAtLeast(1)
+          val h = scaled.height.coerceAtLeast(1)
+          if (scaled !== decoded) scaled.recycle()
+          ProcessedImagePayload(
+            uriString = uriString,
+            mimeType = "image/jpeg",
+            base64Data = Base64.encodeToString(encodedBytes, Base64.NO_WRAP),
+            width = w,
+            height = h,
+            byteSize = encodedBytes.size,
+          )
+        } finally {
+          decoded.recycle()
+        }
+      }.getOrNull()
+    }
 
   private suspend fun executePrompt(
     conversationId: String,
@@ -2013,7 +2031,7 @@ class MousomiViewModel @Inject constructor(
             imageProcessor.processDrawableResource(R.drawable.img_inline_preview_art_1795023054486)
           is AttachmentPreview.PickedPhotoUri -> {
             val filePath = Uri.parse(attachment.uri).path
-            val directFile = filePath?.let(::decodeFileToProcessedImage)
+            val directFile = filePath?.let { decodeFileToProcessedImage(it) }
             if (directFile != null) Result.success(directFile)
             else imageProcessor.processUri(attachment.uri)
           }
@@ -2024,7 +2042,7 @@ class MousomiViewModel @Inject constructor(
 
     if (activeEditTarget != null && processedImages.isEmpty()) {
       val targetPayload =
-        activeEditTarget.filePath?.let(::decodeFileToProcessedImage)
+        activeEditTarget.filePath?.let { decodeFileToProcessedImage(it) }
           ?: activeEditTarget.uriString?.let { imageProcessor.processUri(it).getOrNull() }
       if (targetPayload != null) {
         processedImages.add(targetPayload)
@@ -2951,15 +2969,17 @@ class MousomiViewModel @Inject constructor(
       }
     }
 
-    if (tempMediaCacheManager == null) return null
-    val raw = BitmapFactory.decodeFile(sourcePath) ?: return null
-    val cropped = RegionCropper.cropBitmapToNormBox(raw, box)
-    raw.recycle()
-    if (cropped == null) return null
-    val baos = ByteArrayOutputStream()
-    cropped.compress(Bitmap.CompressFormat.JPEG, 88, baos)
-    cropped.recycle()
-    return tempMediaCacheManager.saveTempJpeg(baos.toByteArray(), prefix = "sel_annotated_")
+    val cacheManager = tempMediaCacheManager ?: return null
+    return withContext(Dispatchers.IO) {
+      val raw = SafeBitmapDecoder.decodeFileSafely(sourcePath, maxDimensionPx = 1536) ?: return@withContext null
+      val cropped = RegionCropper.cropBitmapToNormBox(raw, box)
+      raw.recycle()
+      if (cropped == null) return@withContext null
+      val baos = ByteArrayOutputStream()
+      cropped.compress(Bitmap.CompressFormat.JPEG, 88, baos)
+      cropped.recycle()
+      cacheManager.saveTempJpeg(baos.toByteArray(), prefix = "sel_annotated_")
+    }
   }
 
   fun analyzeLatestScreenFrameOrPrompt(onRequestScreenShare: () -> Unit = {}) {

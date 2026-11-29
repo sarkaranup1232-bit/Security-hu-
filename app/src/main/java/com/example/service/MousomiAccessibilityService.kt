@@ -106,15 +106,28 @@ class MousomiAccessibilityService :
       }
 
       var clickCandidate: AccessibilityNodeInfo? = targetNode
+      val visitedParents = mutableListOf<AccessibilityNodeInfo>()
       var clicked = false
       var depth = 0
-      while (clickCandidate != null && depth < 4) {
-        if (clickCandidate.isClickable && clickCandidate.isEnabled) {
-          clicked = clickCandidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-          if (clicked) break
+      try {
+        while (clickCandidate != null && depth < 4) {
+          if (clickCandidate.isClickable && clickCandidate.isEnabled) {
+            clicked = clickCandidate.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            if (clicked) break
+          }
+          val nextParent = clickCandidate.parent
+          if (nextParent != null) {
+            visitedParents.add(nextParent)
+          }
+          clickCandidate = nextParent
+          depth += 1
         }
-        clickCandidate = clickCandidate.parent
-        depth += 1
+      } finally {
+        visitedParents.forEach { parentNode ->
+          if (!nodeLookupMap.containsValue(parentNode)) {
+            runCatching { parentNode.recycle() }
+          }
+        }
       }
 
       if (clicked) {
@@ -142,11 +155,13 @@ class MousomiAccessibilityService :
         statusLabel = "No Active Window",
         detail = "No active input screen is available.",
       )
+    var focusedNode: AccessibilityNodeInfo? = null
     return try {
       collectSafeNodes(root)
+      focusedNode = if (nodeId == null) root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) else null
       val target =
         (nodeId?.let { nodeLookupMap[it] })
-          ?: root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+          ?: focusedNode
           ?: nodeLookupMap.values.firstOrNull { it.isEditable && !isNodeProtected(it) }
 
       if (target == null) {
@@ -182,6 +197,9 @@ class MousomiAccessibilityService :
         )
       }
     } finally {
+      if (focusedNode != null && !nodeLookupMap.containsValue(focusedNode)) {
+        runCatching { focusedNode.recycle() }
+      }
       clearCachedNodeRefs()
     }
   }
@@ -259,7 +277,12 @@ class MousomiAccessibilityService :
     val rect = Rect()
 
     fun walk(node: AccessibilityNodeInfo, depth: Int) {
-      if (depth > 18 || output.size >= 120) return
+      if (depth > 18 || output.size >= 120) {
+        if (node !== root && !nodeLookupMap.containsValue(node)) {
+          runCatching { node.recycle() }
+        }
+        return
+      }
       val id = "acc_node_${output.size}"
       nodeLookupMap[id] = node
 

@@ -364,7 +364,7 @@ class SilentProfessionAndConnectorsTest {
     }
 
   @Test
-  fun `SettingsScreen exposes clickable portal links and RichLinkResolver detects connected services`() {
+  fun `RichLinkResolver detects connected services and RichAppCardsGroup displays cards`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val resolver = RichLinkResolver(context)
 
@@ -402,7 +402,10 @@ class SilentProfessionAndConnectorsTest {
       }
     }
     composeRule.onNodeWithTag("rich_app_cards_group").assertIsDisplayed()
+  }
 
+  @Test
+  fun `SettingsScreen exposes clickable portal links and hides 250+ Expert Modes`() {
     composeRule.setContent {
       MousomiTheme(themeMode = AppThemeMode.DARK) {
         SettingsScreen(

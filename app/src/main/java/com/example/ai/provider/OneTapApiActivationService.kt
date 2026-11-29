@@ -466,13 +466,25 @@ class OneTapApiActivationService @Inject constructor(
             rawIds.any { it == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID || it.contains("imagen", ignoreCase = true) }
           val hasVideoOrMusic =
             rawIds.any { it.contains("veo", ignoreCase = true) || it.contains("lyria", ignoreCase = true) }
+          val isDefaultFlashSetting =
+            existingSettings.hydrogenBackingModelId.isBlank() ||
+              existingSettings.hydrogenBackingModelId.equals(
+                VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID,
+                ignoreCase = true,
+              )
           val preferredFlash =
-            prioritizedIds.firstOrNull { id ->
-              id.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true)
+            if (isDefaultFlashSetting) {
+              VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatCandidateIds }
+                ?: prioritizedIds.firstOrNull()
+                ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+            } else {
+              prioritizedIds.firstOrNull { id ->
+                id.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true)
+              }
+                ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatCandidateIds }
+                ?: prioritizedIds.firstOrNull()
+                ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
             }
-              ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatCandidateIds }
-              ?: prioritizedIds.firstOrNull()
-              ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
           val preferredImageModel =
             if (existingSettings.imageModelId == VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID) {
               VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID
@@ -1149,11 +1161,23 @@ class OneTapApiActivationService @Inject constructor(
           discovered
             .filter { !it.supportsLiveAudio && !it.id.contains("image", ignoreCase = true) }
             .map { it.id }
+        val isDefaultFlashSetting =
+          existingSettings.hydrogenBackingModelId.isBlank() ||
+            existingSettings.hydrogenBackingModelId.equals(
+              VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID,
+              ignoreCase = true,
+            )
         val activeGeminiModel =
-          chatIds.firstOrNull { it.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true) }
-            ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatIds }
-            ?: chatIds.firstOrNull()
-            ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+          if (isDefaultFlashSetting) {
+            VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatIds }
+              ?: chatIds.firstOrNull()
+              ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+          } else {
+            chatIds.firstOrNull { it.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true) }
+              ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatIds }
+              ?: chatIds.firstOrNull()
+              ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+          }
 
         val updatedSettings =
           existingSettings.copy(

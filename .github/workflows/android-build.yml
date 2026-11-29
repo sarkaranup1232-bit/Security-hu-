@@ -32,10 +32,10 @@ jobs:
   validate-and-test:
     name: Validate and Test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
-      GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
+      GRADLE_OPTS: "-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -82,10 +82,19 @@ jobs:
           fi
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Compile Debug Kotlin and run unit tests
+      - name: Compile Debug Kotlin and unit test sources
         timeout-minutes: 10
         run: |
-          ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest \
+          ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin \
+            --no-daemon \
+            --max-workers=2 \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
+
+      - name: Run Debug unit and Robolectric tests
+        timeout-minutes: 15
+        run: |
+          ./gradlew :app:testDebugUnitTest \
             --no-daemon \
             --max-workers=2 \
             --continue \
@@ -93,14 +102,68 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
 
+      - name: Summarize unit test results and crash diagnostics
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+
+          xml_files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          bin_files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/binary/in-progress-results*.bin"))
+          hs_errs = sorted(glob.glob("**/hs_err_pid*.log", recursive=True))
+
+          total = failures = errors = skipped = 0
+          failed_cases = []
+          for xf in xml_files:
+            try:
+              root = ET.parse(xf).getroot()
+              total += int(root.attrib.get("tests", 0))
+              failures += int(root.attrib.get("failures", 0))
+              errors += int(root.attrib.get("errors", 0))
+              skipped += int(root.attrib.get("skipped", 0))
+              for tc in root.findall("testcase"):
+                bad = tc.find("failure")
+                if bad is None:
+                  bad = tc.find("error")
+                if bad is not None:
+                  cls = tc.attrib.get("classname", "")
+                  name = tc.attrib.get("name", "")
+                  msg = (bad.attrib.get("message", "") or "").replace("\n", " ")[:220]
+                  failed_cases.append(f"- `{cls}.{name}`: {msg}")
+            except Exception as exc:
+              failed_cases.append(f"- Could not parse `{xf}`: {exc}")
+
+          summary_lines = [
+            "### Unit Test Execution Summary",
+            f"- XML suites: **{len(xml_files)}**",
+            f"- Tests run: **{total}**, Failures: **{failures}**, Errors: **{errors}**, Skipped: **{skipped}**",
+          ]
+          if bin_files:
+            summary_lines.append(f"- Incomplete binary result files detected: `{bin_files}` (indicates JVM crash or step timeout)")
+          if hs_errs:
+            summary_lines.append(f"- JVM crash logs (`hs_err_pid`): `{hs_errs}`")
+          if failed_cases:
+            summary_lines.append("#### Failed Test Cases")
+            summary_lines.extend(failed_cases[:25])
+
+          summary_text = "\n".join(summary_lines)
+          print(summary_text)
+          step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if step_summary:
+            with open(step_summary, "a", encoding="utf-8") as fh:
+              fh.write(summary_text + "\n")
+          PY
+
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: unit-test-reports
+          retention-days: 14
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
+            **/hs_err_pid*.log
           if-no-files-found: warn
 
   build-debug-apk:

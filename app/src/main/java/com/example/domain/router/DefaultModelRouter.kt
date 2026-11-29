@@ -345,7 +345,7 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
         )
       VerifiedModelCatalog.GEMINI_2_0_FLASH_ID ->
         VerifiedModelCatalog.createGeminiDynamicSpec(VerifiedModelCatalog.GEMINI_2_0_FLASH_ID)
-      VerifiedModelCatalog.GEMINI_2_5_FLASH_ID -> flashSpec
+      VerifiedModelCatalog.GEMINI_2_5_FLASH_ID -> VerifiedModelCatalog.geminiFlash
       VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
       "GEMINI_FLASH_LITE",
       "GEMINI_FLASH",
@@ -353,20 +353,20 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
       VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID,
       "GEMINI_IMAGE_STUDIO",
       VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID -> imageSpec
-      VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID ->
-        VerifiedModelCatalog.createImageStudioSpec(VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID)
       VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID,
       "GEMINI_LIVE_AUDIO",
       VerifiedModelCatalog.GEMINI_LIVE_NATIVE_AUDIO_ID -> VerifiedModelCatalog.geminiLiveAudio
+      VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID ->
+        VerifiedModelCatalog.createImageStudioSpec(VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID)
       VerifiedModelCatalog.GROQ_REASONING_SLOT_ID,
       "GROQ_HIGH_SPEED_REASONING",
-      "GROQ_REASONING",
-      VerifiedModelCatalog.GROQ_LLAMA_70B_ID -> groqReasoningSpec
+      "GROQ_REASONING" -> groqReasoningSpec
+      VerifiedModelCatalog.GROQ_LLAMA_70B_ID -> VerifiedModelCatalog.groqLlama70b
       VerifiedModelCatalog.GROQ_QWEN_3_8_27B_ID ->
         VerifiedModelCatalog.createGroqReasoningSpec(VerifiedModelCatalog.GROQ_QWEN_3_8_27B_ID)
       VerifiedModelCatalog.GROQ_HELPER_GUARD_SLOT_ID,
-      "GROQ_ULTRA_FAST_HELPER_GUARD",
-      VerifiedModelCatalog.GROQ_LLAMA_8B_ID -> groqHelperSpec
+      "GROQ_ULTRA_FAST_HELPER_GUARD" -> groqHelperSpec
+      VerifiedModelCatalog.GROQ_LLAMA_8B_ID -> VerifiedModelCatalog.groqLlama8bInstant
       VerifiedModelCatalog.GROQ_VISION_11B_ID -> VerifiedModelCatalog.groqVision11b
       else -> VerifiedModelCatalog.allModels.firstOrNull { it.id == req || it.selectorSlotId == req }
     }
