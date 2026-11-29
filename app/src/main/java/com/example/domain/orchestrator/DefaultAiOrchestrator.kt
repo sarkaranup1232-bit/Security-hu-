@@ -6,8 +6,10 @@ import com.example.ai.provider.AiStreamEvent
 import com.example.ai.provider.AiTurn
 import com.example.core.apps.RichLinkResolver
 import com.example.core.network.AiProviderException
+import com.example.core.network.RetryPolicy
 import com.example.core.security.ClientRateLimiter
 import com.example.core.security.SecurityValidator
+import com.example.domain.professions.SilentProfessionRouter
 import com.example.domain.agent.AgentExecutionResult
 import com.example.domain.agent.AutonomousAgentOrchestrator
 import com.example.domain.context.UnifiedContextEngine
@@ -201,7 +203,7 @@ class DefaultAiOrchestrator @Inject constructor(
         is PipelinePreparation.Aborted -> {
           emit(
             OrchestrationEvent.StateChanged(
-              AiResponseState.Error(prep.errorMessage, recoverable = true)
+              AiResponseState.Error(RetryPolicy.sanitizeUserFacingMessage(prep.errorMessage), recoverable = true)
             )
           )
           return@flow
@@ -341,6 +343,14 @@ class DefaultAiOrchestrator @Inject constructor(
         agentNotes.takeIf { it.isNotBlank() }?.let { "Task Mode Execution & Tool Verification:\n$it" },
       ).joinToString("\n\n")
 
+    val resolvedProfessionPrompt =
+      request.activeProfessionSystemPrompt?.takeIf { it.isNotBlank() }
+        ?: SilentProfessionRouter.buildSilentPromptForRequest(
+          prompt = cleanPrompt,
+          hasVisualInput = hasVisualInput,
+          operatingMode = decision.operatingMode,
+        )
+
     val systemPrompt =
       buildSystemPrompt(
         language = settings.voicePreferences.preferredLanguage,
@@ -351,7 +361,7 @@ class DefaultAiOrchestrator @Inject constructor(
         toolNotes = verifiedToolNotes,
         extraContext = combinedExtraContext,
         hasImages = request.currentTurnImages.isNotEmpty() || llmPrep.extraImages.isNotEmpty(),
-        professionSystemPrompt = request.activeProfessionSystemPrompt,
+        professionSystemPrompt = resolvedProfessionPrompt,
       )
 
     val combinedImages = (request.currentTurnImages + llmPrep.extraImages).take(4)
@@ -369,128 +379,115 @@ class DefaultAiOrchestrator @Inject constructor(
 
     val targetProviderKey =
       if (decision.useProxy) ProviderType.PROXY else decision.selectedModel.provider
-    val provider =
-      providers[targetProviderKey]
-        ?: run {
-          emit(
-            OrchestrationEvent.StateChanged(
-              AiResponseState.Error("Provider $targetProviderKey is not registered.")
-            )
-          )
-          return@flow
-        }
+    if (!providers.containsKey(targetProviderKey)) {
+      emit(
+        OrchestrationEvent.StateChanged(
+          AiResponseState.Error("Configured AI provider is currently unavailable. Check your connection in Settings.")
+        )
+      )
+      return@flow
+    }
 
-    emit(OrchestrationEvent.StateChanged(AiResponseState.Generating(decision.selectedModel.displayName)))
-
-    val accumulated = StringBuilder()
-    var latestUsage: TokenUsage? = null
-
-    val enableSearchTool =
-      targetProviderKey == ProviderType.GEMINI &&
-        (intent == IntelligenceIntent.LIVE_SEARCH ||
-          intent == IntelligenceIntent.DEEP_RESEARCH ||
-          intent == IntelligenceIntent.MAPS_SEARCH ||
-          decision.operatingMode == OperatingMode.GOOGLE_AI_SEARCH ||
-          decision.operatingMode == OperatingMode.LATEST_NEWS ||
-          decision.operatingMode == OperatingMode.DEEP_RESEARCH)
-    val enableMapsTool =
-      targetProviderKey == ProviderType.GEMINI &&
-        intent == IntelligenceIntent.MAPS_SEARCH
-
-    var activeDecision = decision
-    var activeProviderKey = targetProviderKey
-    var activeProvider = provider
-    var failedWithError: AiResponseState.Error? = null
-
-    try {
-      try {
-        withTimeout(90_000L) {
-          activeProvider
-            .streamChat(
-              AiChatRequest(
-                model = activeDecision.selectedModel,
-                systemPrompt = systemPrompt,
-                turns = recentTurns,
-                settings = settings,
-                temperature = if (effectiveTaskMode || intent == IntelligenceIntent.DATA_ANALYSIS) 0.25 else 0.7,
-                enableGoogleSearchTool = enableSearchTool,
-                enableGoogleMapsTool = enableMapsTool,
-              )
-            )
-            .collect { event ->
-              when (event) {
-                is AiStreamEvent.Delta -> {
-                  accumulated.append(event.text)
-                  emit(
-                    OrchestrationEvent.StateChanged(
-                      AiResponseState.Streaming(
-                        partialText = accumulated.toString(),
-                        modelName = activeDecision.selectedModel.displayName,
-                        tokenUsage = latestUsage,
-                      )
-                    )
-                  )
-                }
-                is AiStreamEvent.Usage -> {
-                  latestUsage = event.usage
-                }
-                AiStreamEvent.Completed -> Unit
-              }
-            }
-        }
-      } catch (e: CancellationException) {
-        throw e
-      } catch (primaryError: Throwable) {
-        val backupSpec =
-          if (accumulated.isEmpty()) {
-            resolveAutomaticBackupSpec(
-              primaryError = primaryError,
-              failedProvider = activeProviderKey,
+    val candidates =
+      buildList {
+        add(decision.selectedModel)
+        if (!decision.useProxy) {
+          addAll(
+            com.example.domain.model.VerifiedModelCatalog.buildFallbackSpecsFor(
+              primarySpec = decision.selectedModel,
               hasImages = combinedImages.isNotEmpty(),
               settings = settings,
             )
-          } else {
-            null
-          }
-        val backupProvider = backupSpec?.let { providers[it.provider] }
-        if (backupSpec != null && backupProvider != null) {
-          val switchPrefix =
-            if (backupSpec.provider == ProviderType.GROQ) {
-              "Switched to Groq Backup (${backupSpec.id})"
-            } else {
-              "Switched to Gemini Backup (${backupSpec.id})"
+          )
+        }
+      }
+        .filter { spec ->
+          val key = if (decision.useProxy) ProviderType.PROXY else spec.provider
+          providers.containsKey(key)
+        }
+        .distinctBy { "${it.provider.name}:${it.id}" }
+        .take(6)
+
+    var activeDecision = decision
+    val accumulated = StringBuilder()
+    var latestUsage: TokenUsage? = null
+
+    try {
+      var activeStatusBanner: String? = null
+      val rejectedAuthProviders = mutableSetOf<ProviderType>()
+      val providerQuotaFailCount = mutableMapOf<ProviderType, Int>()
+      var lastAttemptError: Throwable? = null
+
+      for ((attemptIdx, candidateSpec) in candidates.withIndex()) {
+        val candidateProviderKey =
+          if (decision.useProxy) ProviderType.PROXY else candidateSpec.provider
+        if (candidateProviderKey in rejectedAuthProviders) continue
+        if ((providerQuotaFailCount[candidateProviderKey] ?: 0) >= 1 &&
+          candidates.any { it.provider != candidateProviderKey }
+        ) {
+          continue
+        }
+        val candidateProvider = providers[candidateProviderKey] ?: continue
+
+        if (attemptIdx == 0) {
+          emit(OrchestrationEvent.StateChanged(AiResponseState.Generating(candidateSpec.displayName)))
+        } else {
+          val switchBanner =
+            when {
+              candidateSpec.provider == ProviderType.GROQ && decision.selectedModel.provider != ProviderType.GROQ ->
+                "Switched to Groq Backup (${candidateSpec.displayName})"
+              candidateSpec.provider == ProviderType.GEMINI && decision.selectedModel.provider != ProviderType.GEMINI ->
+                "Switched to Gemini Backup (${candidateSpec.displayName})"
+              else -> "Switched to ${candidateSpec.displayName} automatically"
             }
+          activeStatusBanner = switchBanner
           activeDecision =
             activeDecision.copy(
-              selectedModel = backupSpec,
-              reason = "$switchPrefix · HTTP ${(primaryError as? AiProviderException)?.httpStatusCode ?: "network"} failover",
+              selectedModel = candidateSpec,
+              reason = "$switchBanner · Automatic failover",
             )
-          activeProviderKey = backupSpec.provider
-          activeProvider = backupProvider
           emit(OrchestrationEvent.Routed(activeDecision))
-          emit(OrchestrationEvent.StateChanged(AiResponseState.Generating(switchPrefix)))
+          emit(OrchestrationEvent.StateChanged(AiResponseState.Generating(switchBanner)))
+        }
+
+        val enableSearchTool =
+          candidateProviderKey == ProviderType.GEMINI &&
+            (intent == IntelligenceIntent.LIVE_SEARCH ||
+              intent == IntelligenceIntent.DEEP_RESEARCH ||
+              intent == IntelligenceIntent.MAPS_SEARCH ||
+              decision.operatingMode == OperatingMode.GOOGLE_AI_SEARCH ||
+              decision.operatingMode == OperatingMode.LATEST_NEWS ||
+              decision.operatingMode == OperatingMode.DEEP_RESEARCH)
+        val enableMapsTool =
+          candidateProviderKey == ProviderType.GEMINI &&
+            intent == IntelligenceIntent.MAPS_SEARCH
+
+        try {
           withTimeout(90_000L) {
-            backupProvider
+            candidateProvider
               .streamChat(
                 AiChatRequest(
-                  model = backupSpec,
+                  model = candidateSpec,
                   systemPrompt = systemPrompt,
                   turns = recentTurns,
                   settings = settings,
                   temperature = if (effectiveTaskMode || intent == IntelligenceIntent.DATA_ANALYSIS) 0.25 else 0.7,
-                  enableGoogleSearchTool = false,
-                  enableGoogleMapsTool = false,
+                  enableGoogleSearchTool = enableSearchTool,
+                  enableGoogleMapsTool = enableMapsTool,
                 )
               )
               .collect { event ->
                 when (event) {
                   is AiStreamEvent.Delta -> {
                     accumulated.append(event.text)
+                    val displayModelLabel =
+                      if (activeStatusBanner != null) "$activeStatusBanner · ${candidateSpec.displayName}"
+                      else candidateSpec.displayName
                     emit(
                       OrchestrationEvent.StateChanged(
                         AiResponseState.Streaming(
                           partialText = accumulated.toString(),
-                          modelName = "$switchPrefix · ${backupSpec.displayName}",
+                          modelName = displayModelLabel,
                           tokenUsage = latestUsage,
                         )
                       )
@@ -503,9 +500,41 @@ class DefaultAiOrchestrator @Inject constructor(
                 }
               }
           }
-        } else {
-          throw primaryError
+          lastAttemptError = null
+          break
+        } catch (e: CancellationException) {
+          throw e
+        } catch (attemptErr: Throwable) {
+          if (accumulated.isNotEmpty()) {
+            throw attemptErr
+          }
+          lastAttemptError = attemptErr
+          val statusCode = (attemptErr as? AiProviderException)?.httpStatusCode
+          if (statusCode == 401 || statusCode == 403) {
+            rejectedAuthProviders += candidateProviderKey
+          }
+          if (statusCode == 429) {
+            providerQuotaFailCount[candidateProviderKey] =
+              (providerQuotaFailCount[candidateProviderKey] ?: 0) + 1
+          }
+          val eligibleToSwitch =
+            attemptErr is TimeoutCancellationException ||
+              attemptErr is java.io.IOException ||
+              RetryPolicy.isModelUnavailableOrMismatch(attemptErr) ||
+              statusCode == 429 ||
+              statusCode == 408 ||
+              (statusCode != null && statusCode in 500..599) ||
+              (attemptErr is AiProviderException && attemptErr.isRetryable) ||
+              statusCode == 401 ||
+              statusCode == 403
+          if (!eligibleToSwitch) {
+            throw attemptErr
+          }
         }
+      }
+
+      if (lastAttemptError != null && accumulated.isEmpty()) {
+        throw lastAttemptError
       }
 
       val finalText = accumulated.toString().trim()
@@ -538,7 +567,16 @@ class DefaultAiOrchestrator @Inject constructor(
               block
             }
           }
-        val richCards = richLinkResolver?.extractRichCards("$cleanPrompt\n$finalText").orEmpty()
+        val groundedSources =
+          attributedPreBlocks
+            .filterIsInstance<ResponseBlock.SourceCitations>()
+            .flatMap { it.sources }
+        val richCards =
+          richLinkResolver?.extractRichCards(
+            prompt = cleanPrompt,
+            replyText = finalText,
+            groundedSources = groundedSources,
+          ).orEmpty()
         val combinedBlocks =
           buildList {
             addAll(attributedPreBlocks)
@@ -562,60 +600,30 @@ class DefaultAiOrchestrator @Inject constructor(
     } catch (e: CancellationException) {
       emit(OrchestrationEvent.StateChanged(AiResponseState.Cancelled))
       throw e
-    } catch (e: TimeoutCancellationException) {
+    } catch (_: TimeoutCancellationException) {
       emit(
         OrchestrationEvent.StateChanged(
           AiResponseState.Error(
-            "Response timed out after 90 seconds. Check your connection or try a faster model.",
+            "Response timed out. Check your connection or try another model.",
             recoverable = true,
           )
         )
       )
     } catch (e: AiProviderException) {
-      failedWithError = AiResponseState.Error(e.message, recoverable = true)
-      emit(OrchestrationEvent.StateChanged(failedWithError))
-    } catch (e: Exception) {
-      failedWithError =
-        AiResponseState.Error(
-          e.localizedMessage ?: "Unexpected error while communicating with AI provider.",
-          recoverable = true,
+      emit(
+        OrchestrationEvent.StateChanged(
+          AiResponseState.Error(RetryPolicy.sanitizeUserFacingMessage(e.message), recoverable = true)
         )
-      emit(OrchestrationEvent.StateChanged(failedWithError))
-    }
-  }
-
-  private fun resolveAutomaticBackupSpec(
-    primaryError: Throwable,
-    failedProvider: ProviderType,
-    hasImages: Boolean,
-    settings: AppSettings,
-  ): com.example.domain.model.AiModelSpec? {
-    val isFailoverEligible =
-      when (primaryError) {
-        is TimeoutCancellationException -> true
-        is java.io.IOException -> true
-        is AiProviderException ->
-          primaryError.httpStatusCode == 429 ||
-            primaryError.isRetryable ||
-            (primaryError.httpStatusCode in 500..599)
-        else -> false
-      }
-    if (!isFailoverEligible) return null
-
-    return when (failedProvider) {
-      ProviderType.GEMINI -> {
-        if (settings.groqApiKey.isBlank()) return null
-        if (hasImages) {
-          com.example.domain.model.VerifiedModelCatalog.groqVision11b
-        } else {
-          com.example.domain.model.VerifiedModelCatalog.groqLlama70b
-        }
-      }
-      ProviderType.GROQ -> {
-        if (settings.geminiApiKey.isBlank()) return null
-        com.example.domain.model.VerifiedModelCatalog.geminiFlash
-      }
-      else -> null
+      )
+    } catch (e: Exception) {
+      emit(
+        OrchestrationEvent.StateChanged(
+          AiResponseState.Error(
+            RetryPolicy.mapThrowable(e).message,
+            recoverable = true,
+          )
+        )
+      )
     }
   }
 
@@ -712,7 +720,9 @@ class DefaultAiOrchestrator @Inject constructor(
     return buildString {
       append("You are Mousomi AI, an accurate, helpful, multilingual assistant fluent in English, Bengali (বাংলা), and Hindi (हिन्दी). ")
       if (!professionSystemPrompt.isNullOrBlank()) {
-        append("\nActive Specialist Persona Directive: ${professionSystemPrompt.trim()}\n")
+        append("\n${professionSystemPrompt.trim()}\n")
+      } else {
+        append("\n${SilentProfessionRouter.ANTI_HALLUCINATION_GUARDRAIL}\n")
       }
       when (language) {
         ResponseLanguage.AUTO ->

@@ -3,8 +3,12 @@ package com.example
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -82,6 +86,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import retrofit2.Response
 
@@ -89,6 +94,7 @@ import retrofit2.Response
 @Config(sdk = [36])
 class MousomiLensAndAuthTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   @Test
@@ -427,38 +433,57 @@ class MousomiLensAndAuthTest {
     runTest {
       val context = ApplicationProvider.getApplicationContext<Context>()
       val chatRepo = InMemoryChatRepository()
-      val vm = createSimpleViewModel(context, chatRepo)
+      val vmStore = ViewModelStore()
+      try {
+        val vm =
+          ViewModelProvider(
+            vmStore,
+            object : ViewModelProvider.Factory {
+              @Suppress("UNCHECKED_CAST")
+              override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                createSimpleViewModel(context, chatRepo) as T
+            },
+          )[MousomiViewModel::class.java]
 
-      vm.onInputChanged("Open Mousomi Lens")
-      vm.onSendMessage()
-      assertTrue(vm.uiState.value.pendingNavigateToLens)
-      vm.onConsumeNavigateToLens()
-      assertFalse(vm.uiState.value.pendingNavigateToLens)
+        vm.onInputChanged("Open Mousomi Lens")
+        vm.onSendMessage()
+        assertTrue(vm.uiState.value.pendingNavigateToLens)
+        vm.onConsumeNavigateToLens()
+        assertFalse(vm.uiState.value.pendingNavigateToLens)
 
-      val imgFile = File(context.cacheDir, "lens_vm_import.jpg")
-      FileOutputStream(imgFile).use { it.write(byteArrayOf(1, 2, 3, 4)) }
+        val imgFile = File(context.cacheDir, "lens_vm_import.jpg")
+        FileOutputStream(imgFile).use { it.write(byteArrayOf(1, 2, 3, 4)) }
 
-      val analysis =
-        LensAnalysisResult(
-          captureId = "cap_vm",
-          capturedFilePath = imgFile.absolutePath,
-          mode = LensMode.IDENTIFY,
-          identifiedName = "Monstera deliciosa",
-          confidenceLabel = "High",
-          purposeAndFunctionality = "Tropical climbing plant with fenestrated leaves.",
-        )
-      val followUps = listOf(LensFollowUpTurn("f1", "Does it need direct sun?", "Bright indirect light is ideal."))
+        val analysis =
+          LensAnalysisResult(
+            captureId = "cap_vm",
+            capturedFilePath = imgFile.absolutePath,
+            mode = LensMode.IDENTIFY,
+            identifiedName = "Monstera deliciosa",
+            confidenceLabel = "High",
+            purposeAndFunctionality = "Tropical climbing plant with fenestrated leaves.",
+          )
+        val followUps = listOf(LensFollowUpTurn("f1", "Does it need direct sun?", "Bright indirect light is ideal."))
 
-      vm.onImportLensAnalysisToChat(analysis, followUps)
-      kotlinx.coroutines.delay(150L)
-
-      val msgs = chatRepo.getMessagesSnapshot(vm.uiState.value.activeConversationId)
-      assertEquals(2, msgs.size)
-      assertTrue(msgs[0].isUser)
-      assertEquals(1, msgs[0].imageUris.size)
-      assertFalse(msgs[1].isUser)
-      assertTrue(msgs[1].text.contains("Monstera deliciosa"))
-      assertTrue(msgs[1].text.contains("Bright indirect light is ideal."))
+        vm.onImportLensAnalysisToChat(analysis, followUps)
+        val deadlineMs = System.currentTimeMillis() + 3_000L
+        var msgs = chatRepo.getMessagesSnapshot(vm.uiState.value.activeConversationId)
+        while (msgs.size < 2 && System.currentTimeMillis() < deadlineMs) {
+          Shadows.shadowOf(Looper.getMainLooper()).idle()
+          msgs = chatRepo.getMessagesSnapshot(vm.uiState.value.activeConversationId)
+          if (msgs.size < 2) {
+            Thread.sleep(15)
+          }
+        }
+        assertEquals(2, msgs.size)
+        assertTrue(msgs[0].isUser)
+        assertEquals(1, msgs[0].imageUris.size)
+        assertFalse(msgs[1].isUser)
+        assertTrue(msgs[1].text.contains("Monstera deliciosa"))
+        assertTrue(msgs[1].text.contains("Bright indirect light is ideal."))
+      } finally {
+        vmStore.clear()
+      }
     }
 
   @Test

@@ -8,6 +8,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
 
 class AiProviderException(
   override val message: String,
@@ -21,14 +22,64 @@ object RetryPolicy {
   private val geminiKeyRegex = Regex("AIza[0-9A-Za-z_-]{20,}")
   private val groqKeyRegex = Regex("gsk_[0-9A-Za-z_-]{16,}")
   private val bearerRegex = Regex("Bearer\\s+[A-Za-z0-9._-]+", RegexOption.IGNORE_CASE)
+  private val rawHttpRegex = Regex("\\(?\\bHTTP\\s*\\d{3}\\b\\)?", RegexOption.IGNORE_CASE)
 
   fun isRetryableStatus(code: Int): Boolean = code in retryableStatusCodes
+
+  fun isModelUnavailableOrMismatch(error: Throwable): Boolean {
+    val code =
+      when (error) {
+        is AiProviderException -> error.httpStatusCode
+        is HttpException -> error.code()
+        else -> null
+      }
+    if (code == 404) return true
+    val msg = error.message.orEmpty().lowercase()
+    if (code == 400 && (
+        "model" in msg ||
+          "not found" in msg ||
+          "not supported" in msg ||
+          "unknown" in msg ||
+          "unavailable" in msg ||
+          "invalid argument" in msg ||
+          "incompatible" in msg
+      )
+    ) {
+      return true
+    }
+    return "model not found" in msg ||
+      "model_not_found" in msg ||
+      "decommissioned" in msg ||
+      "does not exist" in msg ||
+      "isn't enabled" in msg
+  }
 
   fun redactSecrets(raw: String): String =
     raw
       .replace(geminiKeyRegex, "AIza••••REDACTED")
       .replace(groqKeyRegex, "gsk_••••REDACTED")
       .replace(bearerRegex, "Bearer ••••REDACTED")
+
+  fun sanitizeUserFacingMessage(raw: String?): String {
+    val base = redactSecrets(raw.orEmpty()).trim()
+    if (base.isBlank()) {
+      return "Something interrupted the connection. Please try again in a moment."
+    }
+    if (base.startsWith("{") || base.contains("\"error\"") || base.contains("\"status\":")) {
+      return "The AI service couldn't complete that request right now. Switching or retrying automatically."
+    }
+    val cleaned =
+      base
+        .replace(rawHttpRegex, "")
+        .replace(Regex("\\(\\s*\\)"), "")
+        .replace(Regex("\\s{2,}"), " ")
+        .trim()
+        .trimEnd(':')
+        .trim()
+    return cleaned.ifBlank {
+      "The AI service couldn't complete that request right now. Please retry."
+    }
+  }
 
   fun mapHttpError(
     code: Int,
@@ -42,32 +93,36 @@ object RetryPolicy {
         ?.trim()
         ?.take(220)
         ?.takeIf { it.isNotBlank() }
+    val retryHint =
+      retryAfterHeader?.trim()?.takeIf { it.isNotBlank() }?.let { " Try again in ${it}s." } ?: ""
     val msg =
       when (code) {
         400 ->
           if (detail?.contains("model", ignoreCase = true) == true) {
-            "Selected model rejected this request (HTTP 400): $detail"
+            "This model isn't compatible with the current request. Switching to another verified model automatically."
           } else {
-            "Invalid request payload (HTTP 400)${detail?.let { ": $it" } ?: "."}"
+            "The AI provider couldn't read this request format. Adjusting and retrying automatically."
           }
-        401 -> "Invalid or expired API key (HTTP 401). Verify your key in Settings."
-        403 -> "Access denied or insufficient permission for this API/model (HTTP 403)${detail?.let { ": $it" } ?: "."}"
+        401, 403 ->
+          "Your API key wasn't accepted by this provider. Please double-check or paste a fresh key in Settings."
         404 ->
-          "Selected model or endpoint is unavailable on this provider (HTTP 404). Open Settings and pick another verified model."
-        408 -> "Request timed out at provider (HTTP 408). Retry in a moment."
+          "That model isn't active on this key right now. Automatically switching to an available model."
+        408 ->
+          "The AI service took too long to respond. Retrying automatically in a moment."
         429 -> {
-          val retryHint = retryAfterHeader?.trim()?.takeIf { it.isNotBlank() }?.let { " Retry after ${it}s." } ?: ""
           val isQuota = detail?.contains("quota", ignoreCase = true) == true ||
             detail?.contains("billing", ignoreCase = true) == true ||
             detail?.contains("exceeded", ignoreCase = true) == true
           if (isQuota) {
-            "Provider quota exceeded (HTTP 429).$retryHint Switch model or check billing/quota."
+            "Provider quota is temporarily full.$retryHint Switching to an available backup engine."
           } else {
-            "Provider rate limit reached (HTTP 429).$retryHint Try again shortly."
+            "Provider is busy due to high request speed.$retryHint Trying backup engine automatically."
           }
         }
-        in 500..599 -> "AI provider temporarily unavailable (HTTP $code). Please retry shortly."
-        else -> "Request failed with HTTP $code${detail?.let { ": $it" } ?: "."}"
+        in 500..599 ->
+          "AI provider is temporarily busy right now. Switching to backup or retry shortly."
+        else ->
+          "The AI connection hit a temporary hiccup. Please try again in a moment."
       }
     return AiProviderException(
       message = msg,
@@ -77,36 +132,48 @@ object RetryPolicy {
   }
 
   fun mapThrowable(error: Throwable): AiProviderException {
-    if (error is AiProviderException) return error
+    if (error is AiProviderException) {
+      return AiProviderException(
+        message = sanitizeUserFacingMessage(error.message),
+        httpStatusCode = error.httpStatusCode,
+        isRetryable = error.isRetryable,
+        cause = error.cause,
+      )
+    }
+    if (error is HttpException) {
+      val errBody = runCatching { error.response()?.errorBody()?.string() }.getOrNull()
+      val retryAfter = runCatching { error.response()?.headers()?.get("Retry-After") }.getOrNull()
+      return mapHttpError(error.code(), errBody, retryAfter)
+    }
     return when (error) {
       is SocketTimeoutException ->
         AiProviderException(
-          message = "Request timed out while waiting for the provider. Check network speed and retry.",
+          message = "The response timed out while waiting for the provider. Check your network and retry.",
           httpStatusCode = 408,
           isRetryable = true,
           cause = error,
         )
       is UnknownHostException, is ConnectException ->
         AiProviderException(
-          message = "Unable to reach provider (offline or DNS failure). Check your internet connection.",
+          message = "Unable to reach the AI service (offline or DNS issue). Please check your internet connection.",
           isRetryable = true,
           cause = error,
         )
       is SerializationException ->
         AiProviderException(
-          message = "Provider returned an unexpected or incomplete JSON response.",
-          isRetryable = false,
+          message = "Received an incomplete reply from the provider. Please try sending again.",
+          isRetryable = true,
           cause = error,
         )
       is IOException ->
         AiProviderException(
-          message = "Network communication failed: ${redactSecrets(error.localizedMessage ?: "connection interrupted")}",
+          message = "Network connection was interrupted. Please check your internet and retry.",
           isRetryable = true,
           cause = error,
         )
       else ->
         AiProviderException(
-          message = redactSecrets(error.localizedMessage ?: "Unexpected provider error."),
+          message = sanitizeUserFacingMessage(error.localizedMessage),
           isRetryable = false,
           cause = error,
         )
@@ -115,8 +182,8 @@ object RetryPolicy {
 
   suspend fun <T> withExponentialBackoff(
     maxAttempts: Int = 3,
-    initialDelayMs: Long = 800L,
-    maxDelayMs: Long = 6_000L,
+    initialDelayMs: Long = 700L,
+    maxDelayMs: Long = 5_000L,
     block: suspend (attempt: Int) -> T,
   ): T {
     var currentDelay = initialDelayMs
@@ -135,11 +202,11 @@ object RetryPolicy {
         if (attempt == maxAttempts) throw lastError
       }
 
-      val jitter = Random.nextLong(100L, 350L)
+      val jitter = Random.nextLong(100L, 320L)
       delay((currentDelay + jitter).coerceAtMost(maxDelayMs))
       currentDelay = (currentDelay * 2).coerceAtMost(maxDelayMs)
     }
 
-    throw (lastError ?: AiProviderException("Unknown network failure"))
+    throw (lastError ?: AiProviderException("Connection was interrupted. Please try again."))
   }
 }

@@ -21,6 +21,7 @@ import com.example.domain.model.LensMode
 import com.example.domain.model.LensReferenceImage
 import com.example.domain.model.SearchResultItem
 import com.example.domain.model.VerifiedModelCatalog
+import com.example.domain.professions.SilentProfessionRouter
 import com.example.research.search.SearchQueryRequest
 import com.example.research.search.SearchService
 import com.example.research.search.SearchTopic
@@ -219,24 +220,38 @@ class LensIntelligenceService @Inject constructor(
     imagePayloads: List<com.example.domain.model.ProcessedImagePayload>,
     settings: AppSettings,
   ): Result<Pair<String, String>> {
-    // 1. Prefer Direct Gemini API key when explicitly configured in DIRECT_DEV_KEYS mode
-    if (settings.connectionMode == ConnectionMode.DIRECT_DEV_KEYS && settings.geminiApiKey.isNotBlank()) {
-      val modelId =
-        settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID }
-      val parts =
-        buildList {
-          imagePayloads.forEach { img ->
-            add(GeminiPart(inlineData = GeminiInlineData(mimeType = img.mimeType, data = img.base64Data)))
-          }
-          add(GeminiPart(text = prompt))
+    val cleanKey = settings.geminiApiKey.replace("\r", "").replace("\n", "").trim()
+    if (cleanKey.isBlank()) {
+      return Result.failure(
+        IllegalStateException("Vision analysis requires a Gemini API key in Settings.")
+      )
+    }
+
+    val parts =
+      buildList {
+        imagePayloads.forEach { img ->
+          add(GeminiPart(inlineData = GeminiInlineData(mimeType = img.mimeType, data = img.base64Data)))
         }
-      val apiResult =
+        add(GeminiPart(text = prompt))
+      }
+
+    val candidates =
+      listOf(
+        settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID },
+        VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+        VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
+        VerifiedModelCatalog.GEMINI_2_0_FLASH_ID,
+      ).distinct()
+
+    var lastError: Throwable? = null
+    for (modelId in candidates) {
+      val attempt =
         runCatching {
           val resp =
             RetryPolicy.withExponentialBackoff {
               geminiApiService.generateContent(
                 model = modelId,
-                apiKey = settings.geminiApiKey.trim(),
+                apiKey = cleanKey,
                 request =
                   GeminiGenerateRequest(
                     contents = listOf(GeminiContent(role = "user", parts = parts)),
@@ -244,7 +259,11 @@ class LensIntelligenceService @Inject constructor(
                   ),
               )
             }
-          if (!resp.isSuccessful) error("Gemini HTTP ${resp.code()}")
+          if (!resp.isSuccessful) {
+            val errBody = resp.errorBody()?.string()
+            resp.errorBody()?.close()
+            throw RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"])
+          }
           val text =
             resp.body()
               ?.candidates
@@ -255,15 +274,21 @@ class LensIntelligenceService @Inject constructor(
               ?.joinToString("\n")
               ?.trim()
               .orEmpty()
-          if (text.isBlank()) error("Gemini returned empty vision analysis.")
+          if (text.isBlank()) {
+            throw IllegalStateException("Vision engine returned an empty response.")
+          }
           text to modelId
         }
-      if (apiResult.isSuccess) return apiResult
+      if (attempt.isSuccess) return attempt
+      lastError = attempt.exceptionOrNull()
+      val code = (lastError as? com.example.core.network.AiProviderException)?.httpStatusCode
+      if (code == 401 || code == 403) break
     }
 
-    return Result.failure(
-      IllegalStateException("Vision analysis requires a configured Gemini API key in Settings.")
-    )
+    val friendly =
+      lastError?.let { RetryPolicy.mapThrowable(it).message }
+        ?: "Unable to complete visual analysis right now. Please try again."
+    return Result.failure(IllegalStateException(friendly, lastError))
   }
 
   /**
@@ -327,10 +352,16 @@ class LensIntelligenceService @Inject constructor(
 
   private fun buildAnalysisPrompt(mode: LensMode, userHint: String): String {
     val hintBlock = if (userHint.isNotBlank()) "User note: \"$userHint\"." else ""
+    val silentDomainContext =
+      SilentProfessionRouter.buildSilentPromptForRequest(
+        prompt = userHint,
+        hasVisualInput = true,
+      )
     return """
       Analyze the attached image for Mousomi Lens (Active Mode: ${mode.label}).
       Mode Focus: ${mode.instructionFocus}
       $hintBlock
+      $silentDomainContext
       
       Return ONLY strict valid JSON (do not wrap in prose) matching this exact schema:
       {

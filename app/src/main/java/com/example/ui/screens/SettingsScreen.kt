@@ -28,8 +28,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -310,6 +313,9 @@ fun SettingsScreen(
           onSelectDiscoveredModel = onSelectDiscoveredGeminiModel,
           keyFieldTestTag = "gemini_api_key_input",
           testButtonTestTag = "test_gemini_connection_button",
+          getKeyLinkLabel = "Get Gemini API Key",
+          getKeyPortalUrl = "https://aistudio.google.com/app/apikey",
+          getKeyLinkTestTag = "get_gemini_key_link",
         )
 
         // Separate Top-Level Groq API Card (Strict Two-API Architecture)
@@ -335,6 +341,9 @@ fun SettingsScreen(
           onSelectDiscoveredModel = onSelectDiscoveredGroqModel,
           keyFieldTestTag = "groq_api_key_input",
           testButtonTestTag = "test_groq_connection_button",
+          getKeyLinkLabel = "Get Groq API Key",
+          getKeyPortalUrl = "https://console.groq.com/keys",
+          getKeyLinkTestTag = "get_groq_key_link",
         )
 
         // Cloudflare Workers AI Free-Tier Image Generation & Editing Card
@@ -1337,7 +1346,11 @@ private fun ProviderConfigAndDiscoveryCard(
   onSelectDiscoveredModel: (String) -> Unit,
   keyFieldTestTag: String,
   testButtonTestTag: String,
+  getKeyLinkLabel: String = "",
+  getKeyPortalUrl: String = "",
+  getKeyLinkTestTag: String = "",
 ) {
+  val context = LocalContext.current
   val colors = LocalMousomiColors.current
   val healthColor =
     when (report?.health) {
@@ -1352,11 +1365,11 @@ private fun ProviderConfigAndDiscoveryCard(
   val statusLabel =
     when (report?.health) {
       ProviderConnectionHealth.CONNECTED -> "Verified & Active"
-      ProviderConnectionHealth.AUTHENTICATION_FAILED -> "Invalid API Key"
+      ProviderConnectionHealth.AUTHENTICATION_FAILED -> "Check API Key"
       ProviderConnectionHealth.DISCONNECTED,
-      ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE -> "Network Error"
+      ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE -> "Connection Issue"
       ProviderConnectionHealth.RATE_LIMITED,
-      ProviderConnectionHealth.QUOTA_EXHAUSTED -> "Rate Limited (429)"
+      ProviderConnectionHealth.QUOTA_EXHAUSTED -> "Temporarily Busy"
       else -> if (apiKey.isNotBlank()) "Key Saved (Untested)" else "Not Configured"
     }
 
@@ -1437,6 +1450,23 @@ private fun ProviderConfigAndDiscoveryCard(
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth().testTag(keyFieldTestTag),
       )
+
+      if (getKeyLinkLabel.isNotBlank() && getKeyPortalUrl.isNotBlank()) {
+        ExternalKeyPortalLink(
+          label = getKeyLinkLabel,
+          portalUrl = getKeyPortalUrl,
+          testTag = getKeyLinkTestTag,
+          onOpenPortal = { url ->
+            runCatching {
+              context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+              )
+            }
+          },
+        )
+      }
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1532,6 +1562,7 @@ private fun CloudflareWorkersAiCard(
   onSaveCredentials: () -> Unit,
   onTestConnection: () -> Unit,
 ) {
+  val context = LocalContext.current
   val colors = LocalMousomiColors.current
   val hasCredentials = accountId.isNotBlank() && apiToken.isNotBlank()
   val healthColor =
@@ -1547,11 +1578,11 @@ private fun CloudflareWorkersAiCard(
   val statusLabel =
     when (report?.health) {
       ProviderConnectionHealth.CONNECTED -> "Verified & Active"
-      ProviderConnectionHealth.AUTHENTICATION_FAILED -> "Invalid API Key"
+      ProviderConnectionHealth.AUTHENTICATION_FAILED -> "Check Token"
       ProviderConnectionHealth.DISCONNECTED,
-      ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE -> "Network Error"
+      ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE -> "Connection Issue"
       ProviderConnectionHealth.RATE_LIMITED,
-      ProviderConnectionHealth.QUOTA_EXHAUSTED -> "Rate Limited (429)"
+      ProviderConnectionHealth.QUOTA_EXHAUSTED -> "Temporarily Busy"
       else -> if (hasCredentials) "Key Saved (Untested)" else "Optional"
     }
 
@@ -1632,6 +1663,21 @@ private fun CloudflareWorkersAiCard(
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth().testTag("cloudflare_api_token_input"),
+      )
+
+      ExternalKeyPortalLink(
+        label = "Get Cloudflare Token",
+        portalUrl = "https://dash.cloudflare.com/profile/api-tokens",
+        testTag = "get_cloudflare_token_link",
+        onOpenPortal = { url ->
+          runCatching {
+            context.startActivity(
+              Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              }
+            )
+          }
+        },
       )
 
       Row(
@@ -1720,5 +1766,37 @@ private fun CloudflareWorkersAiCard(
         )
       }
     }
+  }
+}
+
+@Composable
+private fun ExternalKeyPortalLink(
+  label: String,
+  portalUrl: String,
+  testTag: String,
+  onOpenPortal: (String) -> Unit,
+) {
+  Row(
+    modifier =
+      Modifier
+        .minimumInteractiveComponentSize()
+        .clickable { onOpenPortal(portalUrl) }
+        .padding(horizontal = 4.dp, vertical = 6.dp)
+        .testTag(testTag),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    Text(
+      text = label,
+      color = NeonCyan,
+      style = MaterialTheme.typography.labelLarge,
+      fontWeight = FontWeight.Medium,
+    )
+    Icon(
+      imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+      contentDescription = label,
+      tint = NeonCyan,
+      modifier = Modifier.size(16.dp),
+    )
   }
 }

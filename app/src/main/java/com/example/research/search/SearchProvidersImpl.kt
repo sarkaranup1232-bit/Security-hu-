@@ -177,7 +177,9 @@ class BackendProxySearchProvider @Inject constructor(
           )
         }
       if (!response.isSuccessful) {
-        error("Proxy search failed (HTTP ${response.code()}).")
+        val errBody = response.errorBody()?.string()
+        response.errorBody()?.close()
+        throw RetryPolicy.mapHttpError(response.code(), errBody, response.headers()["Retry-After"])
       }
       val body = response.body() ?: error("Empty search response from backend proxy.")
       SearchResponse(
@@ -219,7 +221,9 @@ class ExternalSearchApiProvider @Inject constructor(
           )
         }
       if (!resp.isSuccessful) {
-        error("External search API error (HTTP ${resp.code()}).")
+        val errBody = resp.errorBody()?.string()
+        resp.errorBody()?.close()
+        throw RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"])
       }
       val body = resp.body() ?: error("External search returned empty body.")
       val now = System.currentTimeMillis()

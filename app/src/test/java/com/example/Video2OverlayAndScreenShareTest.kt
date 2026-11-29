@@ -40,6 +40,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class Video2OverlayAndScreenShareTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   private val sampleEdgeParams =

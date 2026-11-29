@@ -73,6 +73,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ScreenSelectionSystemTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   private fun createGeometryEngine(): SelectionGeometryEngine =

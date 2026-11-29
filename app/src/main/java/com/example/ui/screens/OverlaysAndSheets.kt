@@ -179,7 +179,6 @@ fun MousomiDrawerContent(
   isEmergencyActive: Boolean = false,
   onTriggerEmergencyStop: () -> Unit = {},
   onOpenAssistantHub: () -> Unit = {},
-  onOpenProfessionsHub: () -> Unit = {},
   onOpenLens: () -> Unit = {},
   onOpenMediaStudio: () -> Unit = {},
   historySearchQuery: String = "",
@@ -483,14 +482,6 @@ fun MousomiDrawerContent(
               modifier = Modifier.testTag("drawer_emergency_stop"),
             )
           }
-
-          NavigationDrawerItem(
-            label = { Text("250+ Professions & Tools") },
-            selected = false,
-            onClick = onOpenProfessionsHub,
-            icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = NeonCyan) },
-            modifier = Modifier.testTag("drawer_professions_hub"),
-          )
 
           NavigationDrawerItem(
             label = { Text("Mousomi Lens Visual AI") },

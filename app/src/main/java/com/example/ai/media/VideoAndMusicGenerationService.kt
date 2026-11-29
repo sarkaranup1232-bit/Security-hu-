@@ -121,11 +121,11 @@ class VideoAndMusicGenerationService @Inject constructor(
         val msg =
           when (code) {
             400, 404 ->
-              "Veo model ($modelId) rejected the request or is unavailable for this API key (HTTP $code)."
+              "Veo video model ($modelId) isn't available for this API key tier yet."
             401, 403 ->
-              "Gemini API key lacks billing/permissions for Veo video generation (HTTP $code). Verify Paid API tier in Google AI Studio."
-            429 -> "Veo video generation quota reached (HTTP 429). Retry later."
-            else -> "Veo video generation request failed (HTTP $code)."
+              "Gemini API key lacks billing or permissions for Veo video generation in Google AI Studio."
+            429 -> "Veo video generation is temporarily busy right now. Please try again in a moment."
+            else -> "Veo video generation is temporarily unavailable. Please retry shortly."
           }
         return Result.failure(IllegalStateException(msg))
       }
@@ -145,7 +145,7 @@ class VideoAndMusicGenerationService @Inject constructor(
           delay(5_000L)
           val pollResp = geminiApiService.getOperation(operationName = opName, apiKey = apiKey)
           if (!pollResp.isSuccessful) {
-            throw IOException("Operation status check failed (HTTP ${pollResp.code()}).")
+            throw IOException("Video rendering status check was temporarily interrupted. Please retry.")
           }
           completedOp = pollResp.body() ?: throw IOException("Empty operation response.")
         }
@@ -228,11 +228,11 @@ class VideoAndMusicGenerationService @Inject constructor(
         val msg =
           when (code) {
             401, 403 ->
-              "Gemini API key lacks billing/permissions for AI Music model $modelId (HTTP $code)."
+              "Gemini API key lacks billing or permissions for AI Music generation ($modelId)."
             404 ->
-              "AI Music model ($modelId) is not enabled for your Google AI Studio tier (HTTP 404)."
-            429 -> "AI Music rate limit reached (HTTP 429). Retry shortly."
-            else -> "AI Music generation failed (HTTP $code)."
+              "AI Music model ($modelId) is not enabled for your Google AI Studio tier."
+            429 -> "AI Music generation is temporarily busy right now. Please try again shortly."
+            else -> "AI Music generation is temporarily unavailable. Please retry in a moment."
           }
         return Result.failure(IllegalStateException(msg))
       }

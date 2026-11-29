@@ -534,9 +534,9 @@ class CompositeImageGenerationProvider @Inject constructor(
           if (resp.code() == 429) ImageGenerationStatus.QUOTA_EXHAUSTED else ImageGenerationStatus.FAILED
         val msg =
           when (resp.code()) {
-            401, 403 -> "Cloudflare Workers AI rejected your token (${resp.code()})."
-            429 -> "Cloudflare Workers AI rate limit/quota reached (HTTP 429)."
-            else -> "Cloudflare Workers AI failed (HTTP ${resp.code()})."
+            401, 403 -> "Cloudflare Workers AI couldn't verify your token. Please double-check Settings."
+            429 -> "Cloudflare Workers AI is temporarily busy right now. Please try again in a moment."
+            else -> "Cloudflare Workers AI image studio is temporarily unavailable. Switching or retry shortly."
           }
         collector.emit(ImageGenerationEvent.Failure(msg, terminalStatus = status))
         return false

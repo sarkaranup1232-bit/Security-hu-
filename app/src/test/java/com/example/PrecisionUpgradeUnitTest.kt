@@ -17,9 +17,13 @@ import com.example.domain.model.ScreenShareStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class PrecisionUpgradeUnitTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   @Test
   fun `assistant session state manager debounces duplicate triggers and isolates UI transitions from voice and screen share`() {

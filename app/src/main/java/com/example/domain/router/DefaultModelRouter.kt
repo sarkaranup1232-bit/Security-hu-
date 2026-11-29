@@ -330,7 +330,21 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
     return when (req) {
       VerifiedModelCatalog.HYDROGEN_SLOT_ID,
       "GEMINI_4_HYDROGEN",
-      "GEMINI_PRO",
+      "GEMINI_PRO" -> flashSpec
+      VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID ->
+        VerifiedModelCatalog.createGeminiDynamicSpec(VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID)
+      VerifiedModelCatalog.GEMINI_3_8_FLASH_ID ->
+        VerifiedModelCatalog.createGeminiDynamicSpec(
+          VerifiedModelCatalog.GEMINI_3_8_FLASH_ID,
+          VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
+        )
+      VerifiedModelCatalog.GEMINI_3_5_FLASH_LITE_ID ->
+        VerifiedModelCatalog.createGeminiDynamicSpec(
+          VerifiedModelCatalog.GEMINI_3_5_FLASH_LITE_ID,
+          VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
+        )
+      VerifiedModelCatalog.GEMINI_2_0_FLASH_ID ->
+        VerifiedModelCatalog.createGeminiDynamicSpec(VerifiedModelCatalog.GEMINI_2_0_FLASH_ID)
       VerifiedModelCatalog.GEMINI_2_5_FLASH_ID -> flashSpec
       VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
       "GEMINI_FLASH_LITE",
@@ -348,6 +362,8 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
       "GROQ_HIGH_SPEED_REASONING",
       "GROQ_REASONING",
       VerifiedModelCatalog.GROQ_LLAMA_70B_ID -> groqReasoningSpec
+      VerifiedModelCatalog.GROQ_QWEN_3_8_27B_ID ->
+        VerifiedModelCatalog.createGroqReasoningSpec(VerifiedModelCatalog.GROQ_QWEN_3_8_27B_ID)
       VerifiedModelCatalog.GROQ_HELPER_GUARD_SLOT_ID,
       "GROQ_ULTRA_FAST_HELPER_GUARD",
       VerifiedModelCatalog.GROQ_LLAMA_8B_ID -> groqHelperSpec

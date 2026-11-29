@@ -49,13 +49,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
 
 class Part3IntelligenceUnitTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   private val json = Json {
     ignoreUnknownKeys = true

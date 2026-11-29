@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -65,6 +66,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class Part3RobolectricTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   private val json = Json {
@@ -88,9 +90,10 @@ class Part3RobolectricTest {
 
     composeRule.waitForIdle()
     AiModelOption.entries.forEach { option ->
-      composeRule.onNodeWithTag("model_option_${option.name}").performScrollTo().assertIsDisplayed()
-      composeRule.onNodeWithText(option.displayName).performScrollTo().assertIsDisplayed()
-      composeRule.onNodeWithText(option.description).performScrollTo().assertIsDisplayed()
+      val node = composeRule.onNodeWithTag("model_option_${option.name}")
+      node.performScrollTo().assertIsDisplayed()
+      node.assertTextContains(option.displayName, substring = true)
+      node.assertTextContains(option.description, substring = true)
     }
 
     // Strictly 1 checkmark (on selected model)

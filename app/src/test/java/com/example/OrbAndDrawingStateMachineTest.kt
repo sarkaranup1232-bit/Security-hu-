@@ -10,9 +10,13 @@ import com.example.core.overlay.OrbPositionHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class OrbAndDrawingStateMachineTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   @Test
   fun `drawing state requires open session and blocks accidental outside-tap collapse or non-forced close`() {

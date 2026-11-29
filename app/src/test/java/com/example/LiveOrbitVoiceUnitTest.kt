@@ -19,9 +19,13 @@ import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class LiveOrbitVoiceUnitTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   @Test
   fun `audio level analyzer emits silence for zero pcm frames and real energy for 440hz tone`() {

@@ -62,6 +62,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class Part4UltraRobolectricTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   @Test
@@ -72,40 +73,42 @@ class Part4UltraRobolectricTest {
         .addMigrations(MousomiDatabase.MIGRATION_1_2, MousomiDatabase.MIGRATION_2_3)
         .allowMainThreadQueries()
         .build()
+    try {
+      val memDao = db.memoryDao()
+      val opsDao = db.part4OperationsDao()
 
-    val memDao = db.memoryDao()
-    val opsDao = db.part4OperationsDao()
-
-    memDao.upsertMemory(
-      MemoryItemEntity(
-        id = "m1",
-        category = MemoryCategory.PROJECT.name,
-        contentPayload = "Building Mousomi AI Part 4",
-        keywordsCsv = "mousomi,part4",
-        importance = 0.9f,
-        isApproved = true,
-        isEncrypted = false,
-        createdAtMs = 100L,
-        updatedAtMs = 100L,
+      memDao.upsertMemory(
+        MemoryItemEntity(
+          id = "m1",
+          category = MemoryCategory.PROJECT.name,
+          contentPayload = "Building Mousomi AI Part 4",
+          keywordsCsv = "mousomi,part4",
+          importance = 0.9f,
+          isApproved = true,
+          isEncrypted = false,
+          createdAtMs = 100L,
+          updatedAtMs = 100L,
+        )
       )
-    )
-    assertEquals(1, memDao.getApprovedMemoriesSnapshot().size)
+      assertEquals(1, memDao.getApprovedMemoriesSnapshot().size)
 
-    opsDao.upsertAgentTask(
-      AgentTaskEntity(
-        id = "a1",
-        goal = "Test Goal",
-        selectedAgentsJson = "[\"Task Planning Agent\"]",
-        status = "Completed",
-        summary = "Done",
-        tokenUsage = 42,
-        durationMs = 120L,
-        createdAtMs = 200L,
+      opsDao.upsertAgentTask(
+        AgentTaskEntity(
+          id = "a1",
+          goal = "Test Goal",
+          selectedAgentsJson = "[\"Task Planning Agent\"]",
+          status = "Completed",
+          summary = "Done",
+          tokenUsage = 42,
+          durationMs = 120L,
+          createdAtMs = 200L,
+        )
       )
-    )
-    val repo = Part4OperationsRepository(opsDao)
-    assertNotNull(repo)
-    db.close()
+      val repo = Part4OperationsRepository(opsDao)
+      assertNotNull(repo)
+    } finally {
+      db.close()
+    }
   }
 
   @Test
@@ -159,31 +162,34 @@ class Part4UltraRobolectricTest {
   fun `controlled automation gates sensitive workflows and logs cancellation or completion`() = runTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val db = Room.inMemoryDatabaseBuilder(context, MousomiDatabase::class.java).allowMainThreadQueries().build()
-    val memoryManager = LongTermMemoryManager(db.memoryDao(), KeystoreCryptoManager())
-    val opsRepo = Part4OperationsRepository(db.part4OperationsDao())
-    val engine = ControlledAutomationEngine(context, memoryManager, opsRepo)
+    try {
+      val memoryManager = LongTermMemoryManager(db.memoryDao(), KeystoreCryptoManager())
+      val opsRepo = Part4OperationsRepository(db.part4OperationsDao())
+      val engine = ControlledAutomationEngine(context, memoryManager, opsRepo)
 
-    // Quick note executes immediately
-    val noteTask =
-      engine.createPendingOrExecute(
-        workflowType = AutomationWorkflowType.SAVE_QUICK_NOTE,
-        title = "Idea",
-        targetArg = "Add Edge Light preset telemetry",
-      )
-    assertEquals("Completed", noteTask.status)
+      // Quick note executes immediately
+      val noteTask =
+        engine.createPendingOrExecute(
+          workflowType = AutomationWorkflowType.SAVE_QUICK_NOTE,
+          title = "Idea",
+          targetArg = "Add Edge Light preset telemetry",
+        )
+      assertEquals("Completed", noteTask.status)
 
-    // Sensitive task waits for confirmation
-    val pendingOpen =
-      engine.createPendingOrExecute(
-        workflowType = AutomationWorkflowType.CREATE_REMINDER,
-        title = "Standup",
-        confirmedByUser = false,
-      )
-    assertEquals("Awaiting Confirmation", pendingOpen.status)
+      // Sensitive task waits for confirmation
+      val pendingOpen =
+        engine.createPendingOrExecute(
+          workflowType = AutomationWorkflowType.CREATE_REMINDER,
+          title = "Standup",
+          confirmedByUser = false,
+        )
+      assertEquals("Awaiting Confirmation", pendingOpen.status)
 
-    val cancelled = engine.cancelPendingTask(pendingOpen)
-    assertEquals("Cancelled", cancelled.status)
-    db.close()
+      val cancelled = engine.cancelPendingTask(pendingOpen)
+      assertEquals("Cancelled", cancelled.status)
+    } finally {
+      db.close()
+    }
   }
 
   @Test

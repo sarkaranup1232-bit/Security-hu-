@@ -87,7 +87,9 @@ class AudioIntelligenceEngine @Inject constructor(
             )
           }
         if (!resp.isSuccessful) {
-          return Result.failure(IllegalStateException("Proxy audio transcription failed (HTTP ${resp.code()})."))
+          val errBody = resp.errorBody()?.string()
+          resp.errorBody()?.close()
+          return Result.failure(RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"]))
         }
         val body = resp.body() ?: return Result.failure(IllegalStateException("Empty proxy audio response."))
         return Result.success(
@@ -156,7 +158,9 @@ class AudioIntelligenceEngine @Inject constructor(
         )
       }
     if (!resp.isSuccessful) {
-      error("Groq Whisper error (HTTP ${resp.code()}).")
+      val errBody = resp.errorBody()?.string()
+      resp.errorBody()?.close()
+      throw RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"])
     }
     val body = resp.body() ?: error("Empty Whisper transcription response.")
     val segments =
@@ -320,7 +324,9 @@ class AudioIntelligenceEngine @Inject constructor(
     }
 
     if (!resp.isSuccessful) {
-      error("Gemini multimodal audio request failed (HTTP ${resp.code()}).")
+      val errBody = resp.errorBody()?.string()
+      resp.errorBody()?.close()
+      throw RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"])
     }
 
     val rawText =

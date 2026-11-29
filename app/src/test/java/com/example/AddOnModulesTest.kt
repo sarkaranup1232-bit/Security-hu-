@@ -82,6 +82,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class AddOnModulesTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   @Test
@@ -97,53 +98,54 @@ class AddOnModulesTest {
         )
         .allowMainThreadQueries()
         .build()
+    try {
+      val repo = AddOnRepository(db.addOnDao(), Json { ignoreUnknownKeys = true })
 
-    val repo = AddOnRepository(db.addOnDao(), Json { ignoreUnknownKeys = true })
+      val rem =
+        ReminderEntry(
+          id = "rem_1",
+          type = ReminderItemType.REMINDER,
+          title = "Study Compose",
+          hour = 22,
+          minute = 0,
+          scheduledAtMs = System.currentTimeMillis() + 3600_000L,
+          recurrence = AlarmRecurrence.DAILY,
+          status = "Scheduled",
+          verificationNote = "Scheduled cleanly",
+        )
+      repo.upsertReminder(rem)
+      assertEquals(1, repo.getRemindersSnapshot().size)
+      assertEquals("Study Compose", repo.observeReminders().first().first().title)
 
-    val rem =
-      ReminderEntry(
-        id = "rem_1",
-        type = ReminderItemType.REMINDER,
-        title = "Study Compose",
-        hour = 22,
-        minute = 0,
-        scheduledAtMs = System.currentTimeMillis() + 3600_000L,
-        recurrence = AlarmRecurrence.DAILY,
-        status = "Scheduled",
-        verificationNote = "Scheduled cleanly",
-      )
-    repo.upsertReminder(rem)
-    assertEquals(1, repo.getRemindersSnapshot().size)
-    assertEquals("Study Compose", repo.observeReminders().first().first().title)
+      val task =
+        ManagedTaskItem(
+          id = "t_1",
+          batchId = "b_1",
+          orderIndex = 0,
+          description = "Open Chrome",
+          kind = SubTaskKind.OPEN_APP,
+          targetArg = "Open Chrome",
+          state = AgentTaskLifecycleState.COMPLETED,
+          resultMessage = "Opened Chrome",
+        )
+      repo.upsertManagedTask(task)
+      assertEquals("Open Chrome", repo.getManagedTaskById("t_1")?.description)
 
-    val task =
-      ManagedTaskItem(
-        id = "t_1",
-        batchId = "b_1",
-        orderIndex = 0,
-        description = "Open Chrome",
-        kind = SubTaskKind.OPEN_APP,
-        targetArg = "Open Chrome",
-        state = AgentTaskLifecycleState.COMPLETED,
-        resultMessage = "Opened Chrome",
-      )
-    repo.upsertManagedTask(task)
-    assertEquals("Open Chrome", repo.getManagedTaskById("t_1")?.description)
-
-    val log =
-      DeviceActionResult(
-        id = "log_1",
-        category = DeviceActionCategory.CLIPBOARD_COPY,
-        command = "Copy hello",
-        targetLabel = "hello",
-        success = true,
-        statusLabel = "Copied",
-        verifiedDetail = "Verified clipboard write",
-      )
-    repo.recordDeviceAction(log)
-    assertEquals(1, repo.observeDeviceActionLogs().first().size)
-
-    db.close()
+      val log =
+        DeviceActionResult(
+          id = "log_1",
+          category = DeviceActionCategory.CLIPBOARD_COPY,
+          command = "Copy hello",
+          targetLabel = "hello",
+          success = true,
+          statusLabel = "Copied",
+          verifiedDetail = "Verified clipboard write",
+        )
+      repo.recordDeviceAction(log)
+      assertEquals(1, repo.observeDeviceActionLogs().first().size)
+    } finally {
+      db.close()
+    }
   }
 
   @Test
@@ -174,117 +176,121 @@ class AddOnModulesTest {
   fun `MultiTaskAgentSystem decomposes compound command, supports pause resume cancel, and Stop All`() = runTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val db = Room.inMemoryDatabaseBuilder(context, MousomiDatabase::class.java).allowMainThreadQueries().build()
-    val addOnRepo = AddOnRepository(db.addOnDao(), Json { ignoreUnknownKeys = true })
+    try {
+      val addOnRepo = AddOnRepository(db.addOnDao(), Json { ignoreUnknownKeys = true })
 
-    val decomposer = TaskDecomposer()
-    val items = decomposer.decomposeInstruction("Open Chrome, open YouTube, and set a reminder for 10 PM.")
-    assertEquals(3, items.size)
-    assertEquals(SubTaskKind.OPEN_APP, items[0].kind)
-    assertEquals(SubTaskKind.OPEN_APP, items[1].kind)
-    assertEquals(SubTaskKind.CREATE_REMINDER, items[2].kind)
+      val decomposer = TaskDecomposer()
+      val items = decomposer.decomposeInstruction("Open Chrome, open YouTube, and set a reminder for 10 PM.")
+      assertEquals(3, items.size)
+      assertEquals(SubTaskKind.OPEN_APP, items[0].kind)
+      assertEquals(SubTaskKind.OPEN_APP, items[1].kind)
+      assertEquals(SubTaskKind.CREATE_REMINDER, items[2].kind)
 
-    val visibility = PackageVisibilityManager(context)
-    val installedRepo = InstalledAppRepository(visibility)
-    val verifier = DeviceActionVerifier(context)
-    val intentMgr = AndroidIntentManager(context)
-    val appLauncher = AppLauncherManager(context, installedRepo, verifier)
-    val devExecutor = DeviceActionExecutor(context, appLauncher, installedRepo, intentMgr, verifier, addOnRepo)
+      val visibility = PackageVisibilityManager(context)
+      val installedRepo = InstalledAppRepository(visibility)
+      val verifier = DeviceActionVerifier(context)
+      val intentMgr = AndroidIntentManager(context)
+      val appLauncher = AppLauncherManager(context, installedRepo, verifier)
+      val devExecutor = DeviceActionExecutor(context, appLauncher, installedRepo, intentMgr, verifier, addOnRepo)
 
-    val alarmPerm = AlarmPermissionManager(context)
-    val alarmRepo = AlarmManagerRepository(addOnRepo)
-    val alarmScheduler = AlarmScheduler(context, alarmPerm)
-    val timerMgr = TimerManager(context, alarmScheduler, alarmRepo)
-    val reminderMgr = ReminderManager(alarmRepo, alarmScheduler, timerMgr)
+      val alarmPerm = AlarmPermissionManager(context)
+      val alarmRepo = AlarmManagerRepository(addOnRepo)
+      val alarmScheduler = AlarmScheduler(context, alarmPerm)
+      val timerMgr = TimerManager(context, alarmScheduler, alarmRepo)
+      val reminderMgr = ReminderManager(alarmRepo, alarmScheduler, timerMgr)
 
-    val permMgr = PermissionManager(context)
-    val dummyStt = object : SpeechToTextGateway {
-      override fun startListening(languageTag: String, onPartial: (String) -> Unit, onFinal: (String) -> Unit, onError: (String) -> Unit) = Unit
-      override fun stopListening() = Unit
-      override fun release() = Unit
+      val permMgr = PermissionManager(context)
+      val dummyStt = object : SpeechToTextGateway {
+        override fun startListening(languageTag: String, onPartial: (String) -> Unit, onFinal: (String) -> Unit, onError: (String) -> Unit) = Unit
+        override fun stopListening() = Unit
+        override fun release() = Unit
+      }
+      val dummyTts = object : TextToSpeechGateway {
+        override fun speak(messageId: String, text: String, preferences: VoicePreferences, onStart: (String) -> Unit, onDone: () -> Unit, onError: (String) -> Unit) = Unit
+        override fun stop() = Unit
+        override fun release() = Unit
+      }
+      val voiceCtrl = VoiceController(dummyStt, dummyTts)
+      val cache = TempMediaCacheManager(context)
+      val emergency = EmergencyStopController(context, voiceCtrl, ScreenShareSessionManager(cache), cache)
+
+      val taskStateMgr = TaskStateManager(addOnRepo)
+      val queueMgr = com.example.domain.task.TaskQueueManager()
+      val engine =
+        TaskExecutionEngine(
+          taskPlanner = TaskPlanner(decomposer, TaskDependencyResolver()),
+          retryManager = RetryManager(),
+          actionExecutor = ActionExecutor(devExecutor, reminderMgr, permMgr, ActionVerifier()),
+          taskStateManager = taskStateMgr,
+          taskQueueManager = queueMgr,
+          emergencyStopController = emergency,
+        )
+
+      val report = engine.planAndExecuteMultiTask("Copy hello world, and set a reminder at 10 PM to study")
+      assertEquals(2, report.tasks.size)
+      assertEquals(AgentTaskLifecycleState.COMPLETED, report.tasks[0].state)
+      assertEquals(AgentTaskLifecycleState.COMPLETED, report.tasks[1].state)
+      assertTrue(verifier.verifyClipboardContains("hello world"))
+
+      // Verify Pause & Cancel controls
+      val shareTask =
+        ManagedTaskItem(
+          id = "pause_test",
+          batchId = "b_p",
+          orderIndex = 0,
+          description = "Share summary",
+          kind = SubTaskKind.SHARE_TEXT,
+          requiresApproval = true,
+        )
+      taskStateMgr.updateTask(shareTask)
+      engine.pauseTask(shareTask)
+      assertEquals(AgentTaskLifecycleState.PAUSED, taskStateMgr.tasks.value.first { it.id == "pause_test" }.state)
+      engine.stopAllActiveTasks()
+      assertEquals(AgentTaskLifecycleState.CANCELLED, taskStateMgr.tasks.value.first { it.id == "pause_test" }.state)
+    } finally {
+      db.close()
     }
-    val dummyTts = object : TextToSpeechGateway {
-      override fun speak(messageId: String, text: String, preferences: VoicePreferences, onStart: (String) -> Unit, onDone: () -> Unit, onError: (String) -> Unit) = Unit
-      override fun stop() = Unit
-      override fun release() = Unit
-    }
-    val voiceCtrl = VoiceController(dummyStt, dummyTts)
-    val cache = TempMediaCacheManager(context)
-    val emergency = EmergencyStopController(context, voiceCtrl, ScreenShareSessionManager(cache), cache)
-
-    val taskStateMgr = TaskStateManager(addOnRepo)
-    val queueMgr = com.example.domain.task.TaskQueueManager()
-    val engine =
-      TaskExecutionEngine(
-        taskPlanner = TaskPlanner(decomposer, TaskDependencyResolver()),
-        retryManager = RetryManager(),
-        actionExecutor = ActionExecutor(devExecutor, reminderMgr, permMgr, ActionVerifier()),
-        taskStateManager = taskStateMgr,
-        taskQueueManager = queueMgr,
-        emergencyStopController = emergency,
-      )
-
-    val report = engine.planAndExecuteMultiTask("Copy hello world, and set a reminder at 10 PM to study")
-    assertEquals(2, report.tasks.size)
-    assertEquals(AgentTaskLifecycleState.COMPLETED, report.tasks[0].state)
-    assertEquals(AgentTaskLifecycleState.COMPLETED, report.tasks[1].state)
-    assertTrue(verifier.verifyClipboardContains("hello world"))
-
-    // Verify Pause & Cancel controls
-    val shareTask =
-      ManagedTaskItem(
-        id = "pause_test",
-        batchId = "b_p",
-        orderIndex = 0,
-        description = "Share summary",
-        kind = SubTaskKind.SHARE_TEXT,
-        requiresApproval = true,
-      )
-    taskStateMgr.updateTask(shareTask)
-    engine.pauseTask(shareTask)
-    assertEquals(AgentTaskLifecycleState.PAUSED, taskStateMgr.tasks.value.first { it.id == "pause_test" }.state)
-    engine.stopAllActiveTasks()
-    assertEquals(AgentTaskLifecycleState.CANCELLED, taskStateMgr.tasks.value.first { it.id == "pause_test" }.state)
-
-    db.close()
   }
 
   @Test
   fun `ReminderManager parses times, detects missed reminders, and cancels cleanly`() = runTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val db = Room.inMemoryDatabaseBuilder(context, MousomiDatabase::class.java).allowMainThreadQueries().build()
-    val repo = AlarmManagerRepository(AddOnRepository(db.addOnDao(), Json { ignoreUnknownKeys = true }))
-    val scheduler = AlarmScheduler(context, AlarmPermissionManager(context))
-    val timerMgr = TimerManager(context, scheduler, repo)
-    val mgr = ReminderManager(repo, scheduler, timerMgr)
+    try {
+      val repo = AlarmManagerRepository(AddOnRepository(db.addOnDao(), Json { ignoreUnknownKeys = true }))
+      val scheduler = AlarmScheduler(context, AlarmPermissionManager(context))
+      val timerMgr = TimerManager(context, scheduler, repo)
+      val mgr = ReminderManager(repo, scheduler, timerMgr)
 
-    val spec = mgr.extractTimeSpec("Remind me every morning at 7:30 am")
-    assertEquals(7, spec?.hour24)
-    assertEquals(30, spec?.minute)
-    assertEquals(AlarmRecurrence.DAILY, spec?.recurrence)
+      val spec = mgr.extractTimeSpec("Remind me every morning at 7:30 am")
+      assertEquals(7, spec?.hour24)
+      assertEquals(30, spec?.minute)
+      assertEquals(AlarmRecurrence.DAILY, spec?.recurrence)
 
-    val overdue =
-      ReminderEntry(
-        id = "old_1",
-        type = ReminderItemType.REMINDER,
-        title = "Overdue Study",
-        scheduledAtMs = System.currentTimeMillis() - 120_000L,
-        status = "Scheduled",
-        enabled = true,
-      )
-    repo.save(overdue)
-    val missed = mgr.checkMissedReminders()
-    assertEquals(1, missed.size)
-    assertEquals("Missed", missed.first().status)
+      val overdue =
+        ReminderEntry(
+          id = "old_1",
+          type = ReminderItemType.REMINDER,
+          title = "Overdue Study",
+          scheduledAtMs = System.currentTimeMillis() - 120_000L,
+          status = "Scheduled",
+          enabled = true,
+        )
+      repo.save(overdue)
+      val missed = mgr.checkMissedReminders()
+      assertEquals(1, missed.size)
+      assertEquals("Missed", missed.first().status)
 
-    val (createSummary, listAfterCreate) = mgr.processNaturalCommand("Remind me at 10 PM to read Android docs")
-    assertTrue(createSummary.contains("scheduled", ignoreCase = true))
-    assertTrue(listAfterCreate.any { it.title.contains("Read Android docs", ignoreCase = true) })
+      val (createSummary, listAfterCreate) = mgr.processNaturalCommand("Remind me at 10 PM to read Android docs")
+      assertTrue(createSummary.contains("scheduled", ignoreCase = true))
+      assertTrue(listAfterCreate.any { it.title.contains("Read Android docs", ignoreCase = true) })
 
-    val (cancelSummary, listAfterCancel) = mgr.processNaturalCommand("Cancel my 10 PM reminder")
-    assertTrue(cancelSummary.contains("Cancelled", ignoreCase = true))
-    assertTrue(listAfterCancel.any { it.status == "Cancelled" })
-
-    db.close()
+      val (cancelSummary, listAfterCancel) = mgr.processNaturalCommand("Cancel my 10 PM reminder")
+      assertTrue(cancelSummary.contains("Cancelled", ignoreCase = true))
+      assertTrue(listAfterCancel.any { it.status == "Cancelled" })
+    } finally {
+      db.close()
+    }
   }
 
   @Test

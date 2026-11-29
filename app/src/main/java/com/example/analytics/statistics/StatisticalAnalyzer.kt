@@ -47,7 +47,9 @@ class BackendAnalyticsClient @Inject constructor(
         )
       }
     if (!resp.isSuccessful) {
-      error("Backend sandbox analytics failed (HTTP ${resp.code()}).")
+      val errBody = resp.errorBody()?.string()
+      resp.errorBody()?.close()
+      throw RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"])
     }
     val body = resp.body() ?: error("Empty analytics sandbox response.")
     if (!body.error.isNullOrBlank()) error(body.error)

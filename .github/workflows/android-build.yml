@@ -32,7 +32,10 @@ jobs:
   validate-and-test:
     name: Validate and Test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    env:
+      JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
+      GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -55,6 +58,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Validate Gradle Wrapper and build config files
+        timeout-minutes: 2
         run: |
           for required in gradlew gradlew.bat gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties .env.example; do
             if [ ! -f "$required" ]; then
@@ -66,6 +70,7 @@ jobs:
           ./gradlew --version --no-daemon
 
       - name: Accept Android SDK licenses and install SDK 36
+        timeout-minutes: 5
         run: |
           set +o pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -77,17 +82,15 @@ jobs:
           fi
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Compile Debug Kotlin
+      - name: Compile Debug Kotlin and run unit tests
+        timeout-minutes: 10
         run: |
-          ./gradlew :app:compileDebugKotlin \
+          ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest \
             --no-daemon \
-            --stacktrace
-
-      - name: Run unit tests
-        run: |
-          ./gradlew :app:testDebugUnitTest \
-            --no-daemon \
+            --max-workers=2 \
+            --continue \
             --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
             -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
 
       - name: Upload unit test reports
@@ -104,7 +107,10 @@ jobs:
     name: Build Debug APK
     needs: [ validate-and-test ]
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
+    env:
+      JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
+      GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -146,6 +152,7 @@ jobs:
             | grep -E 'SHA1:|SHA256:' >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Accept Android SDK licenses and install SDK 36
+        timeout-minutes: 5
         run: |
           set +o pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -158,6 +165,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build Debug APK
+        timeout-minutes: 10
         env:
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
@@ -167,7 +175,9 @@ jobs:
           VER_NAME="${INPUT_VERSION_NAME:-1.0.${{ github.run_number }}-debug}"
           ./gradlew :app:assembleDebug \
             --no-daemon \
+            --max-workers=2 \
             --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
             -PversionCode="$VER_CODE" \
             -PversionName="$VER_NAME"
 
@@ -199,7 +209,10 @@ jobs:
     needs: [ validate-and-test ]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
+    env:
+      JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
+      GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
     outputs:
       release_built: ${{ steps.release_status.outputs.built }}
       version_code: ${{ steps.release_status.outputs.version_code }}
@@ -267,6 +280,7 @@ jobs:
 
       - name: Accept Android SDK licenses and install SDK 36
         if: steps.prereqs.outputs.ready == 'true'
+        timeout-minutes: 5
         run: |
           set +o pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -280,6 +294,7 @@ jobs:
 
       - name: Build Signed Release APK
         if: steps.prereqs.outputs.ready == 'true'
+        timeout-minutes: 10
         id: build_release
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/release.keystore
@@ -295,7 +310,9 @@ jobs:
           echo "version_name=$VER_NAME" >> "$GITHUB_OUTPUT"
           ./gradlew :app:assembleRelease \
             --no-daemon \
+            --max-workers=2 \
             --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
             -PversionCode="$VER_CODE" \
             -PversionName="$VER_NAME"
 

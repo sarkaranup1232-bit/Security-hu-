@@ -38,7 +38,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 private class InMemoryFakeMemoryDao : MemoryDao {
   private val rows = linkedMapOf<String, MemoryItemEntity>()
@@ -109,6 +111,8 @@ private class InMemoryFakeMemoryDao : MemoryDao {
 }
 
 class PersonalMemoryAndAgentUpgradeTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   private fun buildMemoryStack(dao: MemoryDao): Triple<PersonalMemoryRepository, FavoriteMusicManager, PreferenceConfirmationManager> {
     val crypto = KeystoreCryptoManager()

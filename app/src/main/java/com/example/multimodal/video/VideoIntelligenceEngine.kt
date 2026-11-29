@@ -353,8 +353,10 @@ class VideoIntelligenceEngine @Inject constructor(
         }.getOrElse { return Result.failure(it) }
 
       if (!resp.isSuccessful) {
+        val errBody = resp.errorBody()?.string()
+        resp.errorBody()?.close()
         return Result.failure(
-          IllegalStateException("Gemini lyrics extraction failed (HTTP ${resp.code()}).")
+          RetryPolicy.mapHttpError(resp.code(), errBody, resp.headers()["Retry-After"])
         )
       }
 

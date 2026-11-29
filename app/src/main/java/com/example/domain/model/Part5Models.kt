@@ -79,8 +79,10 @@ data class GeneratedImageResult(
 
 @Serializable
 enum class RichLinkKind(val label: String) {
+  GOOGLE_MAPS("Google Maps"),
   PLAY_STORE("Google Play"),
   YOUTUBE("YouTube"),
+  FACEBOOK("Facebook"),
   INSTAGRAM("Instagram"),
   WHATSAPP("WhatsApp"),
   ANDROID_APP("Android App"),
@@ -98,6 +100,7 @@ data class RichLinkMetadata(
   val domain: String? = null,
   val isInstalledApp: Boolean = false,
   val actionLabel: String = "Open",
+  val supportsAccessibilityAutomation: Boolean = false,
 )
 
 enum class NeonComposerState(val statusLabel: String) {

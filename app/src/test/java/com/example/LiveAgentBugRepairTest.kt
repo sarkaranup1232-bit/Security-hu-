@@ -25,6 +25,7 @@ import com.example.ui.assistant.MousomiAssistActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,6 +35,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class LiveAgentBugRepairTest {
+
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
 
   @Test
   fun `assistant session state manager validates lifecycle transitions and locks drawing state`() {

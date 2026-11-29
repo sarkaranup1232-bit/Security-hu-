@@ -90,6 +90,7 @@ import retrofit2.Response
 @Config(sdk = [36])
 class FlagshipAndImageStudioTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   private val stubGeminiApi =
@@ -301,26 +302,39 @@ class FlagshipAndImageStudioTest {
   @Test
   fun `ImageStudioScreen displays all 8 tool tabs and switches cleanly to Bengali Poster tool`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val vm = createMinimalViewModel(context)
+    val vmStore = androidx.lifecycle.ViewModelStore()
+    try {
+      val vm =
+        androidx.lifecycle.ViewModelProvider(
+          vmStore,
+          object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+              createMinimalViewModel(context) as T
+          },
+        )[MousomiViewModel::class.java]
 
-    composeRule.setContent {
-      MousomiTheme(themeMode = AppThemeMode.DARK) {
-        val state by vm.uiState.collectAsStateWithLifecycle()
-        ImageStudioScreen(
-          uiState = state,
-          viewModel = vm,
-          onBack = {},
-        )
+      composeRule.setContent {
+        MousomiTheme(themeMode = AppThemeMode.DARK) {
+          val state by vm.uiState.collectAsStateWithLifecycle()
+          ImageStudioScreen(
+            uiState = state,
+            viewModel = vm,
+            onBack = {},
+          )
+        }
       }
-    }
 
-    composeRule.onNodeWithText("Creative Image Studio").assertIsDisplayed()
-    composeRule.onNodeWithTag("studio_tab_TEXT_TO_IMAGE").assertIsDisplayed()
-    composeRule.onNodeWithTag("studio_prompt_input").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithTag("studio_generate_button").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithTag("studio_tab_BATCH_MULTI_PHOTO").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithTag("studio_tab_BENGALI_ENGLISH_POSTER").performScrollTo().performClick()
-    composeRule.onNodeWithTag("studio_render_poster_button").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithText("Creative Image Studio").assertIsDisplayed()
+      composeRule.onNodeWithTag("studio_tab_TEXT_TO_IMAGE").assertIsDisplayed()
+      composeRule.onNodeWithTag("studio_prompt_input").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithTag("studio_generate_button").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithTag("studio_tab_BATCH_MULTI_PHOTO").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithTag("studio_tab_BENGALI_ENGLISH_POSTER").performScrollTo().performClick()
+      composeRule.onNodeWithTag("studio_render_poster_button").performScrollTo().assertIsDisplayed()
+    } finally {
+      vmStore.clear()
+    }
   }
 
   private fun createMinimalViewModel(context: Context): MousomiViewModel {

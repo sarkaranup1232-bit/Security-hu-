@@ -45,8 +45,11 @@ class OneTapApiActivationService @Inject constructor(
   private val imageStudioDao: ImageStudioDao? = null,
 ) {
 
+  private fun sanitizeKeyInput(rawKey: String): String =
+    rawKey.replace("\r", "").replace("\n", "").trim()
+
   fun detectProvider(rawKey: String, settings: AppSettings): DetectedProviderKind {
-    val key = rawKey.trim()
+    val key = sanitizeKeyInput(rawKey)
     return when {
       key.startsWith("AIza") -> DetectedProviderKind.GEMINI
       key.startsWith("gsk_") -> DetectedProviderKind.GROQ
@@ -66,7 +69,7 @@ class OneTapApiActivationService @Inject constructor(
     existingSettings: AppSettings,
     hasMicPermission: Boolean,
   ): OneTapActivationOutcome {
-    val cleanKey = rawKey.trim()
+    val cleanKey = sanitizeKeyInput(rawKey)
     if (cleanKey.isBlank()) {
       if (existingSettings.connectionMode == ConnectionMode.BACKEND_PROXY &&
         existingSettings.proxyBaseUrl.isNotBlank()
@@ -222,8 +225,8 @@ class OneTapApiActivationService @Inject constructor(
     existingSettings: AppSettings,
     hasMicPermission: Boolean = true,
   ): OneTapActivationOutcome {
-    val cleanAccount = accountId.trim()
-    val cleanToken = apiToken.trim()
+    val cleanAccount = sanitizeKeyInput(accountId)
+    val cleanToken = sanitizeKeyInput(apiToken)
     if (cleanAccount.isBlank() || cleanToken.length < 16) {
       val snapshot =
         ProviderHealthSnapshot(
@@ -326,7 +329,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "cloudflare",
               displayName = "Cloudflare Workers AI",
               status = ProviderConnectionHealth.AUTHENTICATION_FAILED,
-              quotaDetail = "HTTP ${resp.code()} unauthorized",
+              quotaDetail = "Account ID or Token needs verification",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
@@ -336,7 +339,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.INVALID_KEY,
                 detectedProvider = DetectedProviderKind.CLOUDFLARE,
-                statusMessage = "Cloudflare rejected Account ID or API Token (HTTP ${resp.code()}).",
+                statusMessage = "Cloudflare rejected the Account ID or API Token. Please verify both fields.",
                 providerSnapshots = listOf(snapshot),
               ),
             updatedSettings = null,
@@ -348,7 +351,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "cloudflare",
               displayName = "Cloudflare Workers AI",
               status = ProviderConnectionHealth.RATE_LIMITED,
-              quotaDetail = "Daily/minute rate limit reached",
+              quotaDetail = "Temporarily busy — daily/minute limit reached",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
@@ -358,7 +361,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.RATE_LIMITED,
                 detectedProvider = DetectedProviderKind.CLOUDFLARE,
-                statusMessage = "Cloudflare rate limit reached (HTTP 429).",
+                statusMessage = "Cloudflare Workers AI is temporarily busy. Please try again in a moment.",
                 providerSnapshots = listOf(snapshot),
               ),
             updatedSettings = null,
@@ -370,7 +373,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "cloudflare",
               displayName = "Cloudflare Workers AI",
               status = ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE,
-              quotaDetail = "HTTP ${resp.code()}",
+              quotaDetail = "Service temporarily unavailable",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
@@ -380,7 +383,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.PROVIDER_UNAVAILABLE,
                 detectedProvider = DetectedProviderKind.CLOUDFLARE,
-                statusMessage = "Cloudflare service returned HTTP ${resp.code()}.",
+                statusMessage = "Cloudflare service is temporarily unavailable. Please retry shortly.",
                 providerSnapshots = listOf(snapshot),
               ),
             updatedSettings = null,
@@ -419,10 +422,11 @@ class OneTapApiActivationService @Inject constructor(
     )
 
   private suspend fun probeGeminiKey(
-    apiKey: String,
+    rawApiKey: String,
     existingSettings: AppSettings,
     hasMicPermission: Boolean,
   ): OneTapActivationOutcome {
+    val apiKey = sanitizeKeyInput(rawApiKey)
     return try {
       val response = geminiApiService.listModels(apiKey = apiKey)
       val masked = maskKey(apiKey)
@@ -430,16 +434,44 @@ class OneTapApiActivationService @Inject constructor(
       when (response.code()) {
         200 -> {
           val models = response.body()?.models.orEmpty()
-          val rawIds = models.map { it.name.removePrefix("models/") }.filter { it.isNotBlank() }
-          val whitelistedGemini = rawIds.filter { it in VerifiedModelCatalog.allowedGeminiModels }
-          val hasChat = rawIds.any { it.contains("gemini", ignoreCase = true) }
+          val rawIds =
+            models
+              .filter { dto ->
+                dto.supportedGenerationMethods.isEmpty() ||
+                  dto.supportedGenerationMethods.any {
+                    it.equals("generateContent", ignoreCase = true) ||
+                      it.equals("bidiGenerateContent", ignoreCase = true)
+                  }
+              }
+              .map { it.name.removePrefix("models/").trim() }
+              .filter { it.isNotBlank() }
+              .distinct()
+          val chatCandidateIds =
+            rawIds.filter { id ->
+              id.contains("gemini", ignoreCase = true) &&
+                !id.contains("embedding", ignoreCase = true) &&
+                !id.contains("imagen", ignoreCase = true) &&
+                !id.contains("image", ignoreCase = true) &&
+                !id.contains("veo", ignoreCase = true) &&
+                !id.contains("lyria", ignoreCase = true) &&
+                !id.contains("native-audio", ignoreCase = true)
+            }
+          val prioritizedIds =
+            (VerifiedModelCatalog.priorityGeminiChatOrder.filter { it in chatCandidateIds } +
+              chatCandidateIds)
+              .distinct()
+
+          val hasChat = prioritizedIds.isNotEmpty() || rawIds.any { it.contains("gemini", ignoreCase = true) }
           val hasImageGen =
             rawIds.any { it == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID || it.contains("imagen", ignoreCase = true) }
           val hasVideoOrMusic =
             rawIds.any { it.contains("veo", ignoreCase = true) || it.contains("lyria", ignoreCase = true) }
           val preferredFlash =
-            rawIds.firstOrNull { it == VerifiedModelCatalog.GEMINI_2_5_FLASH_ID }
-              ?: rawIds.firstOrNull { it == VerifiedModelCatalog.GEMINI_2_5_PRO_ID }
+            prioritizedIds.firstOrNull { id ->
+              id.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true)
+            }
+              ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatCandidateIds }
+              ?: prioritizedIds.firstOrNull()
               ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
           val preferredImageModel =
             if (existingSettings.imageModelId == VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID) {
@@ -457,13 +489,14 @@ class OneTapApiActivationService @Inject constructor(
               imageModelId = preferredImageModel,
             )
 
+          val verifiedCount = prioritizedIds.size.coerceAtLeast(rawIds.size)
           val snapshot =
             ProviderHealthSnapshot(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.CONNECTED,
               activeModelId = preferredFlash,
-              quotaDetail = "${whitelistedGemini.size.coerceAtLeast(rawIds.size)} models verified",
+              quotaDetail = "$verifiedCount models verified",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
@@ -477,17 +510,18 @@ class OneTapApiActivationService @Inject constructor(
             }
 
           val status =
-            if (hasChat && missingOptional.isEmpty()) ActivationHealthStatus.ACTIVE
-            else if (hasChat) ActivationHealthStatus.PARTIALLY_ACTIVE
+            if (hasChat) ActivationHealthStatus.ACTIVE
             else ActivationHealthStatus.PROVIDER_UNAVAILABLE
 
           val msg =
-            when (status) {
-              ActivationHealthStatus.ACTIVE ->
-                "Gemini API connected (${rawIds.size} models verified). All capabilities ready."
-              ActivationHealthStatus.PARTIALLY_ACTIVE ->
-                "Gemini API connected (${rawIds.size} models). Notes: ${missingOptional.joinToString(", ")}."
-              else -> "Key authenticated, but no compatible text models were returned."
+            if (hasChat) {
+              if (missingOptional.isEmpty()) {
+                "Gemini API connected ($verifiedCount models verified). All capabilities ready."
+              } else {
+                "Gemini API connected ($verifiedCount models verified & ready)."
+              }
+            } else {
+              "Key authenticated, but no compatible text models were returned."
             }
 
           OneTapActivationOutcome(
@@ -508,7 +542,7 @@ class OneTapApiActivationService @Inject constructor(
                     reasoningAvailable = true,
                     videoAndMusicAvailable = hasVideoOrMusic,
                   ),
-                discoveredModelIds = rawIds.take(15),
+                discoveredModelIds = (prioritizedIds + rawIds).distinct().take(15),
                 verifiedAtMs = now,
                 providerSnapshots = listOf(snapshot),
               ),
@@ -521,7 +555,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.AUTHENTICATION_FAILED,
-              quotaDetail = "HTTP ${response.code()}",
+              quotaDetail = "Key needs verification",
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
@@ -530,7 +564,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.INVALID_KEY,
                 detectedProvider = DetectedProviderKind.GEMINI,
-                statusMessage = "Gemini API rejected this key (HTTP ${response.code()}).",
+                statusMessage = "Gemini API couldn't verify this key. Please double-check and paste a fresh key.",
                 maskedKeyHint = masked,
                 capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
                 providerSnapshots = listOf(snapshot),
@@ -544,7 +578,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.RATE_LIMITED,
-              quotaDetail = "HTTP 429 rate limited",
+              quotaDetail = "Temporarily busy — limit reached",
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
@@ -553,7 +587,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.RATE_LIMITED,
                 detectedProvider = DetectedProviderKind.GEMINI,
-                statusMessage = "Gemini API rate limit reached (HTTP 429). Try again shortly.",
+                statusMessage = "Gemini API is temporarily busy right now. Please try again in a moment.",
                 maskedKeyHint = masked,
                 capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
                 providerSnapshots = listOf(snapshot),
@@ -567,7 +601,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE,
-              quotaDetail = "HTTP ${response.code()}",
+              quotaDetail = "Temporarily unavailable",
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
@@ -576,7 +610,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.PROVIDER_UNAVAILABLE,
                 detectedProvider = DetectedProviderKind.GEMINI,
-                statusMessage = "Gemini service returned HTTP ${response.code()}. Try again later.",
+                statusMessage = "Gemini service is temporarily unavailable. Please try again shortly.",
                 maskedKeyHint = masked,
                 capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
                 providerSnapshots = listOf(snapshot),
@@ -611,7 +645,7 @@ class OneTapApiActivationService @Inject constructor(
           OneTapActivationResult(
             status = ActivationHealthStatus.PROVIDER_UNAVAILABLE,
             detectedProvider = DetectedProviderKind.GEMINI,
-            statusMessage = e.localizedMessage ?: "Unable to verify Gemini API key.",
+            statusMessage = RetryPolicy.sanitizeUserFacingMessage(e.localizedMessage),
             maskedKeyHint = maskKey(apiKey),
             capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
           ),
@@ -621,10 +655,11 @@ class OneTapApiActivationService @Inject constructor(
   }
 
   private suspend fun probeGroqKey(
-    apiKey: String,
+    rawApiKey: String,
     existingSettings: AppSettings,
     hasMicPermission: Boolean,
   ): OneTapActivationOutcome {
+    val apiKey = sanitizeKeyInput(rawApiKey)
     return try {
       val response = groqApiService.listModels(authorization = "Bearer $apiKey")
       val masked = maskKey(apiKey)
@@ -632,20 +667,29 @@ class OneTapApiActivationService @Inject constructor(
       when (response.code()) {
         200 -> {
           val models = response.body()?.data.orEmpty()
-          val rawIds = models.map { it.id }.filter { it.isNotBlank() }
-          val whitelistedGroq = rawIds.filter { it in VerifiedModelCatalog.allowedGroqModels }
+          val activeIds = models.filter { it.active }.map { it.id.trim() }.filter { it.isNotBlank() }.distinct()
+          val rawIds = if (activeIds.isNotEmpty()) activeIds else models.map { it.id.trim() }.filter { it.isNotBlank() }.distinct()
+          val chatIds =
+            rawIds.filter { id ->
+              !id.contains("whisper", ignoreCase = true) && !id.contains("tts", ignoreCase = true)
+            }
+          val prioritizedGroq =
+            (VerifiedModelCatalog.priorityGroqChatOrder.filter { it in chatIds } + chatIds).distinct()
           val preservedGroq =
-            whitelistedGroq.firstOrNull { it.equals(existingSettings.groqReasoningModelId, ignoreCase = true) }
+            prioritizedGroq.firstOrNull { it.equals(existingSettings.groqReasoningModelId, ignoreCase = true) }
           val preferredGroq =
             preservedGroq
-              ?: rawIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_70B_ID }
-              ?: rawIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_8B_ID }
+              ?: VerifiedModelCatalog.priorityGroqChatOrder.firstOrNull { it in chatIds }
+              ?: prioritizedGroq.firstOrNull()
               ?: VerifiedModelCatalog.GROQ_LLAMA_70B_ID
           val preferredHelper =
-            rawIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_8B_ID }
+            chatIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_8B_ID }
+              ?: prioritizedGroq.lastOrNull()
               ?: VerifiedModelCatalog.GROQ_LLAMA_8B_ID
-          val hasChat = rawIds.isNotEmpty()
-          val hasGroqVision = rawIds.any { it == VerifiedModelCatalog.GROQ_VISION_11B_ID } || existingSettings.geminiApiKey.isNotBlank()
+          val hasChat = chatIds.isNotEmpty() || rawIds.isNotEmpty()
+          val hasGroqVision =
+            rawIds.any { it.contains("vision", ignoreCase = true) || it == VerifiedModelCatalog.GROQ_VISION_11B_ID } ||
+              existingSettings.geminiApiKey.isNotBlank()
           val hasGeminiConfigured = existingSettings.geminiApiKey.isNotBlank()
           val updated =
             existingSettings.copy(
@@ -660,22 +704,15 @@ class OneTapApiActivationService @Inject constructor(
               displayName = "Groq Cloud",
               status = ProviderConnectionHealth.CONNECTED,
               activeModelId = preferredGroq,
-              quotaDetail = "${whitelistedGroq.ifEmpty { rawIds }.size} whitelisted models ready",
+              quotaDetail = "${prioritizedGroq.ifEmpty { rawIds }.size} active models ready",
               isFreeTier = true,
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
 
           val status =
-            if (hasChat && hasGeminiConfigured && hasMicPermission) ActivationHealthStatus.ACTIVE
-            else if (hasChat) ActivationHealthStatus.PARTIALLY_ACTIVE
+            if (hasChat) ActivationHealthStatus.ACTIVE
             else ActivationHealthStatus.PROVIDER_UNAVAILABLE
-
-          val notes =
-            buildList {
-              if (!hasGeminiConfigured) add("Gemini fallback inactive — Groq backup ready")
-              if (!hasMicPermission) add("mic permission needed for live voice")
-            }
 
           OneTapActivationOutcome(
             result =
@@ -683,10 +720,10 @@ class OneTapApiActivationService @Inject constructor(
                 status = status,
                 detectedProvider = DetectedProviderKind.GROQ,
                 statusMessage =
-                  if (status == ActivationHealthStatus.ACTIVE) {
+                  if (hasChat && hasGeminiConfigured) {
                     "Groq + Gemini multi-provider active (${rawIds.size} Groq models verified)."
                   } else if (hasChat) {
-                    "Groq connected (${rawIds.size} models verified). ${notes.joinToString("; ")}."
+                    "Groq Cloud connected (${rawIds.size} models verified & ready)."
                   } else {
                     "Groq key verified, but no active chat models were listed."
                   },
@@ -701,7 +738,7 @@ class OneTapApiActivationService @Inject constructor(
                     docsAvailable = hasChat,
                     reasoningAvailable = hasChat,
                   ),
-                discoveredModelIds = whitelistedGroq.ifEmpty { rawIds.take(4) },
+                discoveredModelIds = prioritizedGroq.ifEmpty { rawIds }.take(12),
                 verifiedAtMs = now,
                 providerSnapshots = listOf(snapshot),
               ),
@@ -714,7 +751,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "groq",
               displayName = "Groq Cloud",
               status = ProviderConnectionHealth.AUTHENTICATION_FAILED,
-              quotaDetail = "HTTP ${response.code()}",
+              quotaDetail = "Key needs verification",
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
@@ -723,7 +760,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.INVALID_KEY,
                 detectedProvider = DetectedProviderKind.GROQ,
-                statusMessage = "Groq API rejected this key (HTTP ${response.code()}).",
+                statusMessage = "Groq API couldn't verify this key. Please double-check and paste a fresh key.",
                 maskedKeyHint = masked,
                 capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
                 providerSnapshots = listOf(snapshot),
@@ -737,7 +774,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "groq",
               displayName = "Groq Cloud",
               status = ProviderConnectionHealth.RATE_LIMITED,
-              quotaDetail = "HTTP 429 rate limited",
+              quotaDetail = "Temporarily busy — limit reached",
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
@@ -746,7 +783,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.RATE_LIMITED,
                 detectedProvider = DetectedProviderKind.GROQ,
-                statusMessage = "Groq API rate limit reached (HTTP 429). Retry shortly.",
+                statusMessage = "Groq API is temporarily busy right now. Please try again in a moment.",
                 maskedKeyHint = masked,
                 capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
                 providerSnapshots = listOf(snapshot),
@@ -760,7 +797,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "groq",
               displayName = "Groq Cloud",
               status = ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE,
-              quotaDetail = "HTTP ${response.code()}",
+              quotaDetail = "Temporarily unavailable",
               lastCheckedAtMs = now,
             )
           persistProviderStatusesSafe(listOf(snapshot))
@@ -769,7 +806,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.PROVIDER_UNAVAILABLE,
                 detectedProvider = DetectedProviderKind.GROQ,
-                statusMessage = "Groq service returned HTTP ${response.code()}.",
+                statusMessage = "Groq service is temporarily unavailable. Please try again shortly.",
                 maskedKeyHint = masked,
                 capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
                 providerSnapshots = listOf(snapshot),
@@ -804,7 +841,7 @@ class OneTapApiActivationService @Inject constructor(
           OneTapActivationResult(
             status = ActivationHealthStatus.PROVIDER_UNAVAILABLE,
             detectedProvider = DetectedProviderKind.GROQ,
-            statusMessage = e.localizedMessage ?: "Unable to verify Groq API key.",
+            statusMessage = RetryPolicy.sanitizeUserFacingMessage(e.localizedMessage),
             maskedKeyHint = maskKey(apiKey),
             capabilities = buildCapabilities(false, false, false, false, hasMicPermission),
           ),
@@ -864,7 +901,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.INVALID_KEY,
                 detectedProvider = DetectedProviderKind.PROXY,
-                statusMessage = "Backend proxy rejected authentication (HTTP ${resp.code()}).",
+                statusMessage = "Backend proxy rejected authentication. Check your token in Settings.",
               ),
             updatedSettings = null,
           )
@@ -874,7 +911,7 @@ class OneTapApiActivationService @Inject constructor(
               OneTapActivationResult(
                 status = ActivationHealthStatus.PROVIDER_UNAVAILABLE,
                 detectedProvider = DetectedProviderKind.PROXY,
-                statusMessage = "Backend proxy health check failed (HTTP ${resp.code()}).",
+                statusMessage = "Backend proxy health check failed. Verify the server is reachable.",
               ),
             updatedSettings = null,
           )
@@ -1021,7 +1058,7 @@ class OneTapApiActivationService @Inject constructor(
     existingSettings: AppSettings,
     hasMicPermission: Boolean = true,
   ): Pair<ProviderTestReport, AppSettings?> {
-    val cleanKey = apiKey.trim()
+    val cleanKey = sanitizeKeyInput(apiKey)
     val now = System.currentTimeMillis()
     if (cleanKey.isBlank()) {
       return ProviderTestReport(
@@ -1035,57 +1072,94 @@ class OneTapApiActivationService @Inject constructor(
       val response = geminiApiService.listModels(apiKey = cleanKey)
       if (response.isSuccessful) {
         val rawModels = response.body()?.models.orEmpty()
-        val discovered =
+        val eligibleModels =
           rawModels
             .mapNotNull { dto ->
               val id = dto.name.removePrefix("models/").trim()
-              if (id !in VerifiedModelCatalog.allowedGeminiModels) return@mapNotNull null
-              val isLive = id == VerifiedModelCatalog.GEMINI_LIVE_NATIVE_AUDIO_ID
-              val isImageOnly = id == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID
+              if (id.isBlank() ||
+                (!id.contains("gemini", ignoreCase = true) &&
+                  id !in VerifiedModelCatalog.allowedGeminiModels)
+              ) {
+                return@mapNotNull null
+              }
+              if (id.contains("embedding", ignoreCase = true) ||
+                id.contains("aqa", ignoreCase = true) ||
+                id.contains("tts", ignoreCase = true)
+              ) {
+                return@mapNotNull null
+              }
+              val supportsGen =
+                dto.supportedGenerationMethods.isEmpty() ||
+                  dto.supportedGenerationMethods.any {
+                    it.equals("generateContent", ignoreCase = true) ||
+                      it.equals("bidiGenerateContent", ignoreCase = true)
+                  }
+              if (!supportsGen) return@mapNotNull null
+              val isLive =
+                id == VerifiedModelCatalog.GEMINI_LIVE_NATIVE_AUDIO_ID ||
+                  id.contains("native-audio", ignoreCase = true)
+              val isImageOnly =
+                id == VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID || id.contains("image", ignoreCase = true)
               LiveDiscoveredModel(
                 id = id,
-                displayName = dto.displayName.ifBlank { id },
+                displayName = dto.displayName.ifBlank { VerifiedModelCatalog.displayNameForModelId(id) },
                 provider = ProviderType.GEMINI,
                 supportsStreaming = !isImageOnly,
                 supportsVision = true,
                 supportsAudioInput = !isImageOnly,
                 supportsGoogleSearchGrounding = !isImageOnly && !isLive,
-                supportsReasoning = id == VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
+                supportsReasoning = id.contains("pro", ignoreCase = true) || id == VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
                 supportsLiveAudio = isLive,
                 ownedBy = "Google Gemini",
               )
             }
             .distinctBy { it.id }
-            .ifEmpty {
-              listOf(
-                LiveDiscoveredModel(
-                  id = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
-                  displayName = "Gemini 2.5 Flash",
-                  provider = ProviderType.GEMINI,
-                  supportsStreaming = true,
-                  supportsVision = true,
-                  supportsAudioInput = true,
-                  supportsGoogleSearchGrounding = true,
-                  ownedBy = "Google Gemini",
-                ),
-                LiveDiscoveredModel(
-                  id = VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
-                  displayName = "Gemini 2.5 Pro",
-                  provider = ProviderType.GEMINI,
-                  supportsStreaming = true,
-                  supportsVision = true,
-                  supportsAudioInput = true,
-                  supportsGoogleSearchGrounding = true,
-                  supportsReasoning = true,
-                  ownedBy = "Google Gemini",
-                ),
-              )
-            }
+
+        val discovered =
+          if (eligibleModels.isNotEmpty()) {
+            val prioritySet = VerifiedModelCatalog.priorityGeminiChatOrder.withIndex().associate { it.value to it.index }
+            eligibleModels.sortedBy { prioritySet[it.id] ?: Int.MAX_VALUE }
+          } else {
+            listOf(
+              LiveDiscoveredModel(
+                id = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+                displayName = "Gemini 2.5 Flash",
+                provider = ProviderType.GEMINI,
+                supportsStreaming = true,
+                supportsVision = true,
+                supportsAudioInput = true,
+                supportsGoogleSearchGrounding = true,
+                ownedBy = "Google Gemini",
+              ),
+              LiveDiscoveredModel(
+                id = VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
+                displayName = "Gemini 2.5 Pro",
+                provider = ProviderType.GEMINI,
+                supportsStreaming = true,
+                supportsVision = true,
+                supportsAudioInput = true,
+                supportsGoogleSearchGrounding = true,
+                supportsReasoning = true,
+                ownedBy = "Google Gemini",
+              ),
+            )
+          }
+
+        val chatIds =
+          discovered
+            .filter { !it.supportsLiveAudio && !it.id.contains("image", ignoreCase = true) }
+            .map { it.id }
+        val activeGeminiModel =
+          chatIds.firstOrNull { it.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true) }
+            ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatIds }
+            ?: chatIds.firstOrNull()
+            ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
 
         val updatedSettings =
           existingSettings.copy(
             connectionMode = ConnectionMode.DIRECT_DEV_KEYS,
             geminiApiKey = cleanKey,
+            hydrogenBackingModelId = activeGeminiModel,
           )
         persistProviderStatusesSafe(
           listOf(
@@ -1093,7 +1167,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.CONNECTED,
-              activeModelId = existingSettings.hydrogenBackingModelId,
+              activeModelId = activeGeminiModel,
               quotaDetail = "${discovered.size} live models ready",
               isFreeTier = true,
               lastCheckedAtMs = now,
@@ -1154,7 +1228,7 @@ class OneTapApiActivationService @Inject constructor(
     existingSettings: AppSettings,
     hasMicPermission: Boolean = true,
   ): Pair<ProviderTestReport, AppSettings?> {
-    val cleanKey = apiKey.trim()
+    val cleanKey = sanitizeKeyInput(apiKey)
     val now = System.currentTimeMillis()
     if (cleanKey.isBlank()) {
       return ProviderTestReport(
@@ -1168,16 +1242,20 @@ class OneTapApiActivationService @Inject constructor(
       val response = groqApiService.listModels(authorization = "Bearer $cleanKey")
       if (response.isSuccessful) {
         val rawModels = response.body()?.data.orEmpty()
-        val discovered =
+        val eligibleModels =
           rawModels
-            .filter { it.id in VerifiedModelCatalog.allowedGroqModels && it.active }
+            .filter { it.active && !it.id.contains("tts", ignoreCase = true) }
             .map { dto ->
-              val isWhisper = dto.id == VerifiedModelCatalog.GROQ_WHISPER_TURBO_ID
-              val isVision = dto.id == VerifiedModelCatalog.GROQ_VISION_11B_ID
-              val isReasoning = dto.id == VerifiedModelCatalog.GROQ_LLAMA_70B_ID
+              val isWhisper = dto.id.contains("whisper", ignoreCase = true)
+              val isVision = dto.id.contains("vision", ignoreCase = true)
+              val isReasoning =
+                dto.id == VerifiedModelCatalog.GROQ_LLAMA_70B_ID ||
+                  dto.id == VerifiedModelCatalog.GROQ_QWEN_3_8_27B_ID ||
+                  dto.id.contains("70b", ignoreCase = true) ||
+                  dto.id.contains("qwen", ignoreCase = true)
               LiveDiscoveredModel(
                 id = dto.id,
-                displayName = dto.id,
+                displayName = VerifiedModelCatalog.displayNameForModelId(dto.id),
                 provider = ProviderType.GROQ,
                 supportsStreaming = !isWhisper,
                 supportsVision = isVision,
@@ -1189,38 +1267,56 @@ class OneTapApiActivationService @Inject constructor(
               )
             }
             .distinctBy { it.id }
-            .ifEmpty {
-              listOf(
-                LiveDiscoveredModel(
-                  id = VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
-                  displayName = VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
-                  provider = ProviderType.GROQ,
-                  supportsStreaming = true,
-                  supportsReasoning = true,
-                  ownedBy = "Groq",
-                ),
-                LiveDiscoveredModel(
-                  id = VerifiedModelCatalog.GROQ_LLAMA_8B_ID,
-                  displayName = VerifiedModelCatalog.GROQ_LLAMA_8B_ID,
-                  provider = ProviderType.GROQ,
-                  supportsStreaming = true,
-                  ownedBy = "Groq",
-                ),
-                LiveDiscoveredModel(
-                  id = VerifiedModelCatalog.GROQ_VISION_11B_ID,
-                  displayName = VerifiedModelCatalog.GROQ_VISION_11B_ID,
-                  provider = ProviderType.GROQ,
-                  supportsStreaming = true,
-                  supportsVision = true,
-                  ownedBy = "Groq",
-                ),
-              )
-            }
+
+        val discovered =
+          if (eligibleModels.isNotEmpty()) {
+            val prioritySet = VerifiedModelCatalog.priorityGroqChatOrder.withIndex().associate { it.value to it.index }
+            eligibleModels.sortedBy { prioritySet[it.id] ?: Int.MAX_VALUE }
+          } else {
+            listOf(
+              LiveDiscoveredModel(
+                id = VerifiedModelCatalog.GROQ_LLAMA_70B_ID,
+                displayName = VerifiedModelCatalog.displayNameForModelId(VerifiedModelCatalog.GROQ_LLAMA_70B_ID),
+                provider = ProviderType.GROQ,
+                supportsStreaming = true,
+                supportsReasoning = true,
+                ownedBy = "Groq",
+              ),
+              LiveDiscoveredModel(
+                id = VerifiedModelCatalog.GROQ_LLAMA_8B_ID,
+                displayName = VerifiedModelCatalog.displayNameForModelId(VerifiedModelCatalog.GROQ_LLAMA_8B_ID),
+                provider = ProviderType.GROQ,
+                supportsStreaming = true,
+                ownedBy = "Groq",
+              ),
+              LiveDiscoveredModel(
+                id = VerifiedModelCatalog.GROQ_VISION_11B_ID,
+                displayName = VerifiedModelCatalog.displayNameForModelId(VerifiedModelCatalog.GROQ_VISION_11B_ID),
+                provider = ProviderType.GROQ,
+                supportsStreaming = true,
+                supportsVision = true,
+                ownedBy = "Groq",
+              ),
+            )
+          }
+
+        val chatIds = discovered.filter { it.supportsStreaming }.map { it.id }
+        val activeGroqModel =
+          chatIds.firstOrNull { it.equals(existingSettings.groqReasoningModelId, ignoreCase = true) }
+            ?: VerifiedModelCatalog.priorityGroqChatOrder.firstOrNull { it in chatIds }
+            ?: chatIds.firstOrNull()
+            ?: VerifiedModelCatalog.GROQ_LLAMA_70B_ID
+        val activeHelperModel =
+          chatIds.firstOrNull { it == VerifiedModelCatalog.GROQ_LLAMA_8B_ID }
+            ?: chatIds.lastOrNull()
+            ?: VerifiedModelCatalog.GROQ_LLAMA_8B_ID
 
         val updatedSettings =
           existingSettings.copy(
             connectionMode = ConnectionMode.DIRECT_DEV_KEYS,
             groqApiKey = cleanKey,
+            groqReasoningModelId = activeGroqModel,
+            groqHelperGuardModelId = activeHelperModel,
           )
         persistProviderStatusesSafe(
           listOf(
@@ -1228,7 +1324,7 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "groq",
               displayName = "Groq Cloud",
               status = ProviderConnectionHealth.CONNECTED,
-              activeModelId = existingSettings.groqReasoningModelId,
+              activeModelId = activeGroqModel,
               quotaDetail = "${discovered.size} live models ready",
               isFreeTier = true,
               lastCheckedAtMs = now,

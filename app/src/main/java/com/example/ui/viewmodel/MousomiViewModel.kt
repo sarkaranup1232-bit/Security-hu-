@@ -2117,8 +2117,7 @@ class MousomiViewModel @Inject constructor(
                 imageGenerationRequested = imageGenerationRequested,
                 activeEditTarget = activeEditTarget,
                 regionOverlayImage = regionOverlayImage,
-                activeProfessionSystemPrompt =
-                  ProfessionCatalog.findById(_uiState.value.activeProfessionId)?.buildSystemPrompt(includeDisclaimer = true),
+                activeProfessionSystemPrompt = null,
               )
             )
             .collect { event ->
@@ -4237,11 +4236,13 @@ class MousomiViewModel @Inject constructor(
   }
 
   fun onUpdateGeminiApiKey(key: String) {
-    _uiState.update { it.copy(geminiApiKey = key, settingsErrorMessage = null) }
+    val clean = key.replace("\r", "").replace("\n", "").trim()
+    _uiState.update { it.copy(geminiApiKey = clean, settingsErrorMessage = null) }
   }
 
   fun onUpdateGroqApiKey(key: String) {
-    _uiState.update { it.copy(groqApiKey = key, settingsErrorMessage = null) }
+    val clean = key.replace("\r", "").replace("\n", "").trim()
+    _uiState.update { it.copy(groqApiKey = clean, settingsErrorMessage = null) }
   }
 
   fun onUpdateCloudflareAccountId(accountId: String) {
@@ -4495,6 +4496,11 @@ class MousomiViewModel @Inject constructor(
         state.copy(
           isActivatingApi = false,
           activationResult = outcome.result,
+          geminiApiKey = saved?.geminiApiKey ?: state.geminiApiKey,
+          groqApiKey = saved?.groqApiKey ?: state.groqApiKey,
+          hydrogenBackingModelId = saved?.hydrogenBackingModelId ?: state.hydrogenBackingModelId,
+          groqReasoningModelId = saved?.groqReasoningModelId ?: state.groqReasoningModelId,
+          groqHelperGuardModelId = saved?.groqHelperGuardModelId ?: state.groqHelperGuardModelId,
           oneTapApiKeyInput = if (saved != null) "" else state.oneTapApiKeyInput,
           statusToastMessage = outcome.result.statusMessage,
         )
@@ -4577,6 +4583,8 @@ class MousomiViewModel @Inject constructor(
       _uiState.update {
         it.copy(
           isTestingGemini = false,
+          geminiApiKey = updatedSettings?.geminiApiKey ?: it.geminiApiKey,
+          hydrogenBackingModelId = updatedSettings?.hydrogenBackingModelId ?: it.hydrogenBackingModelId,
           geminiTestReport = report,
           discoveredGeminiModels = report.discoveredModels,
           statusToastMessage = report.message,
@@ -4600,6 +4608,9 @@ class MousomiViewModel @Inject constructor(
       _uiState.update {
         it.copy(
           isTestingGroq = false,
+          groqApiKey = updatedSettings?.groqApiKey ?: it.groqApiKey,
+          groqReasoningModelId = updatedSettings?.groqReasoningModelId ?: it.groqReasoningModelId,
+          groqHelperGuardModelId = updatedSettings?.groqHelperGuardModelId ?: it.groqHelperGuardModelId,
           groqTestReport = report,
           discoveredGroqModels = report.discoveredModels,
           statusToastMessage = report.message,
@@ -4679,16 +4690,17 @@ class MousomiViewModel @Inject constructor(
                 else -> ProviderConnectionHealth.DISCONNECTED
               }
             val apiMsg = resp.body()?.errors?.firstOrNull()?.message?.takeIf { it.isNotBlank() }
+            val friendlyMsg =
+              when (code) {
+                401, 403 ->
+                  "Cloudflare couldn't verify your Account ID or Workers AI API Token. Please double-check both fields."
+                429 -> "Cloudflare Workers AI is temporarily busy right now. Please try again in a moment."
+                else -> com.example.core.network.RetryPolicy.sanitizeUserFacingMessage(apiMsg)
+              }
             ProviderTestReport(
               provider = ProviderType.CLOUDFLARE,
               health = health,
-              message =
-                when {
-                  apiMsg != null -> "Cloudflare HTTP $code: $apiMsg"
-                  code == 401 || code == 403 ->
-                    "Cloudflare authentication failed (HTTP $code). Verify your Account ID and Workers AI Read/Edit token."
-                  else -> "Cloudflare Workers AI returned HTTP $code."
-                },
+              message = friendlyMsg,
               maskedKey = masked,
             )
           }
@@ -4696,7 +4708,7 @@ class MousomiViewModel @Inject constructor(
           ProviderTestReport(
             provider = ProviderType.CLOUDFLARE,
             health = ProviderConnectionHealth.TEMPORARILY_UNAVAILABLE,
-            message = "Unable to reach Cloudflare API: ${err.message ?: "network error"}",
+            message = com.example.core.network.RetryPolicy.mapThrowable(err).message,
             maskedKey = masked,
           )
         }

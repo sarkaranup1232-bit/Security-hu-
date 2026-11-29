@@ -97,6 +97,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class Part5UpgradeTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   @Test
@@ -113,101 +114,103 @@ class Part5UpgradeTest {
           .allowMainThreadQueries()
           .build()
 
-      val json = Json { ignoreUnknownKeys = true }
-      val repo = Part5Repository(db.part5Dao(), json)
+      try {
+        val json = Json { ignoreUnknownKeys = true }
+        val repo = Part5Repository(db.part5Dao(), json)
 
-      val v1 =
-        GeneratedImageResult(
-          mediaId = "img_1",
-          rootMediaId = "root_img",
-          parentMediaId = null,
-          versionNumber = 1,
-          prompt = "Neon cyberpunk skyline",
-          filePath = "/tmp/v1.png",
-          width = 1024,
-          height = 1024,
-          providerModel = VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID,
-          createdAtMs = 1000L,
+        val v1 =
+          GeneratedImageResult(
+            mediaId = "img_1",
+            rootMediaId = "root_img",
+            parentMediaId = null,
+            versionNumber = 1,
+            prompt = "Neon cyberpunk skyline",
+            filePath = "/tmp/v1.png",
+            width = 1024,
+            height = 1024,
+            providerModel = VerifiedModelCatalog.DEFAULT_IMAGE_MODEL_ID,
+            createdAtMs = 1000L,
+          )
+        repo.saveImageVersion("conv_1", "msg_1", v1)
+        assertEquals(2, repo.getNextVersionNumber("root_img"))
+
+        val v2 =
+          v1.copy(
+            mediaId = "img_2",
+            parentMediaId = "img_1",
+            versionNumber = 2,
+            editInstruction = "Make sky sunset magenta",
+            filePath = "/tmp/v2.png",
+            createdAtMs = 2000L,
+          )
+        repo.saveImageVersion("conv_1", "msg_2", v2)
+
+        val versions = repo.getImageVersionsSnapshot("root_img")
+        assertEquals(listOf(1, 2), versions.map { it.versionNumber })
+
+        repo.saveTaskPlan(
+          conversationId = "conv_1",
+          goal = "Build Android release checklist",
+          steps =
+            listOf(
+              AgentStepPlan(
+                id = "s1",
+                agent = AgentRole.TASK_PLANNING,
+                description = "Verify Play Policy compliance",
+                status = AgentStepStatus.COMPLETED,
+                outputSummary = "Verified",
+              )
+            ),
+          status = "COMPLETED",
         )
-      repo.saveImageVersion("conv_1", "msg_1", v1)
-      assertEquals(2, repo.getNextVersionNumber("root_img"))
+        assertEquals(1, db.part5Dao().observeTaskPlans().first().size)
 
-      val v2 =
-        v1.copy(
-          mediaId = "img_2",
-          parentMediaId = "img_1",
-          versionNumber = 2,
-          editInstruction = "Make sky sunset magenta",
-          filePath = "/tmp/v2.png",
-          createdAtMs = 2000L,
+        repo.recordVoiceSession(
+          sessionId = "voice_1",
+          conversationId = "conv_1",
+          voiceGender = VoiceGender.FEMALE,
+          languageTag = "en-US",
+          turnsCount = 3,
+          startedAtMs = 3000L,
+          endedAtMs = 4000L,
         )
-      repo.saveImageVersion("conv_1", "msg_2", v2)
+        assertEquals(1, db.part5Dao().observeVoiceSessions().first().size)
 
-      val versions = repo.getImageVersionsSnapshot("root_img")
-      assertEquals(listOf(1, 2), versions.map { it.versionNumber })
+        repo.saveDrawingAnnotation(
+          targetMediaId = "img_2",
+          strokes =
+            listOf(
+              AnnotationStroke(
+                id = "stroke_1",
+                tool = DrawingTool.RECTANGLE,
+                colorArgb = 0xFF00FFFFL,
+                strokeWidthPx = 6f,
+                alpha = 1f,
+                points = listOf(NormPoint(0.2f, 0.2f), NormPoint(0.6f, 0.6f)),
+              )
+            ),
+          box = NormBoundingBox(0.2f, 0.2f, 0.6f, 0.6f),
+          promptNote = "Brighten neon sign",
+        )
+        assertEquals(1, db.part5Dao().getAnnotationsForMedia("img_2").size)
 
-      repo.saveTaskPlan(
-        conversationId = "conv_1",
-        goal = "Build Android release checklist",
-        steps =
-          listOf(
-            AgentStepPlan(
-              id = "s1",
-              agent = AgentRole.TASK_PLANNING,
-              description = "Verify Play Policy compliance",
-              status = AgentStepStatus.COMPLETED,
-              outputSummary = "Verified",
-            )
-          ),
-        status = "COMPLETED",
-      )
-      assertEquals(1, db.part5Dao().observeTaskPlans().first().size)
-
-      repo.recordVoiceSession(
-        sessionId = "voice_1",
-        conversationId = "conv_1",
-        voiceGender = VoiceGender.FEMALE,
-        languageTag = "en-US",
-        turnsCount = 3,
-        startedAtMs = 3000L,
-        endedAtMs = 4000L,
-      )
-      assertEquals(1, db.part5Dao().observeVoiceSessions().first().size)
-
-      repo.saveDrawingAnnotation(
-        targetMediaId = "img_2",
-        strokes =
-          listOf(
-            AnnotationStroke(
-              id = "stroke_1",
-              tool = DrawingTool.RECTANGLE,
-              colorArgb = 0xFF00FFFFL,
-              strokeWidthPx = 6f,
-              alpha = 1f,
-              points = listOf(NormPoint(0.2f, 0.2f), NormPoint(0.6f, 0.6f)),
-            )
-          ),
-        box = NormBoundingBox(0.2f, 0.2f, 0.6f, 0.6f),
-        promptNote = "Brighten neon sign",
-      )
-      assertEquals(1, db.part5Dao().getAnnotationsForMedia("img_2").size)
-
-      repo.saveRichCards(
-        messageId = "msg_2",
-        cards =
-          listOf(
-            RichLinkMetadata(
-              id = "rc_1",
-              kind = RichLinkKind.YOUTUBE,
-              title = "YouTube",
-              subtitle = "youtube.com/watch?v=123",
-              url = "https://www.youtube.com/watch?v=123",
-            )
-          ),
-      )
-      assertEquals(1, db.part5Dao().getRichCardsForMessage("msg_2").size)
-
-      db.close()
+        repo.saveRichCards(
+          messageId = "msg_2",
+          cards =
+            listOf(
+              RichLinkMetadata(
+                id = "rc_1",
+                kind = RichLinkKind.YOUTUBE,
+                title = "YouTube",
+                subtitle = "youtube.com/watch?v=123",
+                url = "https://www.youtube.com/watch?v=123",
+              )
+            ),
+        )
+        assertEquals(1, db.part5Dao().getRichCardsForMessage("msg_2").size)
+      } finally {
+        db.close()
+      }
     }
 
   @Test

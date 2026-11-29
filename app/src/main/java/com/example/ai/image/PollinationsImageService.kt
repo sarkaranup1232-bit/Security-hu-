@@ -209,7 +209,7 @@ class PollinationsImageService @Inject constructor(
               if (!resp.isSuccessful) {
                 if (cont.isActive) {
                   cont.resumeWithException(
-                    IOException("Pollinations.ai request failed (HTTP ${resp.code})")
+                    IOException("Pollinations image service is temporarily busy. Please retry or use Cloudflare/Gemini.")
                   )
                 }
                 return

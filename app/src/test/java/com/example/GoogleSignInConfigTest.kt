@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,6 +34,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class GoogleSignInConfigTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   private class FakeSettingsRepo(initial: AppSettings = AppSettings()) : SettingsRepository {
@@ -47,7 +49,12 @@ class GoogleSignInConfigTest {
   @Test
   fun `GoogleAuthGateway checks configured client ID, supports guest mode, and signs out cleanly`() =
     runBlocking {
-      val context = ApplicationProvider.getApplicationContext<Context>()
+      val baseContext = ApplicationProvider.getApplicationContext<Context>()
+      val context =
+        object : ContextWrapper(baseContext) {
+          override fun getSystemService(name: String): Any? =
+            if (name == Context.CREDENTIAL_SERVICE) null else super.getSystemService(name)
+        }
       val settingsRepo = FakeSettingsRepo(AppSettings(googleWebClientId = ""))
       val gateway = GoogleAuthGateway(context, settingsRepo, KeystoreCryptoManager())
 

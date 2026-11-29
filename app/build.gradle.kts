@@ -107,6 +107,16 @@ android {
           testTask.systemProperty("robolectric.offline", "true")
           testTask.systemProperty("robolectric.dependency.dir", containerCachePath)
         }
+        testTask.maxHeapSize = "1536m"
+        testTask.maxParallelForks = 1
+        testTask.forkEvery = 6
+        testTask.jvmArgs("-XX:+UseG1GC", "-XX:MaxMetaspaceSize=512m")
+        testTask.systemProperty("robolectric.logging", "none")
+        testTask.testLogging {
+          events("failed", "skipped")
+          exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.SHORT
+          showStandardStreams = false
+        }
       }
     }
   }

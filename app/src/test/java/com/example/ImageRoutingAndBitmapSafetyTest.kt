@@ -70,6 +70,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -80,6 +81,8 @@ import retrofit2.Response
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ImageRoutingAndBitmapSafetyTest {
+
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
 
   private fun createValidPngBase64(width: Int = 24, height: Int = 24): String {
     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
@@ -340,7 +343,11 @@ class ImageRoutingAndBitmapSafetyTest {
           .filterIsInstance<ImageGenerationEvent.Failure>()
           .single()
       assertEquals(ImageGenerationStatus.QUOTA_EXHAUSTED, fail429.terminalStatus)
-      assertTrue(fail429.message.contains("429"))
+      assertFalse(fail429.message.contains("HTTP 429"))
+      assertTrue(
+        fail429.message.contains("quota", ignoreCase = true) ||
+          fail429.message.contains("busy", ignoreCase = true)
+      )
 
       mode = 401
       val fail401 =
@@ -348,7 +355,11 @@ class ImageRoutingAndBitmapSafetyTest {
           .filterIsInstance<ImageGenerationEvent.Failure>()
           .single()
       assertEquals(ImageGenerationStatus.FAILED, fail401.terminalStatus)
-      assertTrue(fail401.message.contains("401"))
+      assertFalse(fail401.message.contains("HTTP 401"))
+      assertTrue(
+        fail401.message.contains("key", ignoreCase = true) ||
+          fail401.message.contains("Settings", ignoreCase = true)
+      )
 
       mode = 0
       val failNetwork =

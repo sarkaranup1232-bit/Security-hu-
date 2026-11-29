@@ -26,9 +26,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class TwoApiMasterSystemUnitTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   @Test
   fun `freshness verification engine flags time-sensitive queries, youtube trends, and builds explicit instructions`() {

@@ -28,9 +28,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 
 class AiArchitectureUnitTest {
+
+  @get:Rule(order = 0) val testTimeout: Timeout = Timeout.seconds(30)
 
   private val router = DefaultModelRouter()
   private val validator = SecurityValidator()
@@ -211,6 +215,10 @@ class AiArchitectureUnitTest {
         .filterIsInstance<AiResponseState.Error>()
         .single()
     assertFalse(errorState.message.contains("gsk_"))
-    assertTrue(errorState.message.contains("401"))
+    assertFalse(errorState.message.contains("HTTP 401"))
+    assertTrue(
+      errorState.message.contains("Authentication", ignoreCase = true) ||
+        errorState.message.contains("API key", ignoreCase = true)
+    )
   }
 }

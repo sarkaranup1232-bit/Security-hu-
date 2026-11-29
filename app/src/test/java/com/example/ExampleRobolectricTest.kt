@@ -51,6 +51,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ExampleRobolectricTest {
 
+  @get:Rule(order = 0) val testTimeout = MainThreadTimeoutRule(30)
   @get:Rule val composeRule = createComposeRule()
 
   private fun createTestViewModel(context: Context): MousomiViewModel {
@@ -195,39 +196,52 @@ class ExampleRobolectricTest {
   @Test
   fun `welcome screen renders greeting suggestions and streams response with attachment`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    val vm = createTestViewModel(context)
+    val vmStore = androidx.lifecycle.ViewModelStore()
+    try {
+      val vm =
+        androidx.lifecycle.ViewModelProvider(
+          vmStore,
+          object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+              createTestViewModel(context) as T
+          },
+        )[MousomiViewModel::class.java]
 
-    composeRule.setContent {
-      val state = vm.uiState.collectAsStateWithLifecycle().value
-      MousomiTheme(themeMode = state.themeMode) {
-        MainChatScreen(
-          uiState = state,
-          suggestions = vm.defaultSuggestions,
-          viewModel = vm,
-          onNavigateToSettings = {},
-        )
+      composeRule.setContent {
+        val state = vm.uiState.collectAsStateWithLifecycle().value
+        MousomiTheme(themeMode = state.themeMode) {
+          MainChatScreen(
+            uiState = state,
+            suggestions = vm.defaultSuggestions,
+            viewModel = vm,
+            onNavigateToSettings = {},
+          )
+        }
       }
-    }
 
-    composeRule.onNodeWithText("The mic is yours").performScrollTo().assertIsDisplayed()
-    composeRule.onAllNodesWithText("HACKER").fetchSemanticsNodes().let { nodes ->
-      org.junit.Assert.assertTrue("HACKER placeholder must not appear", nodes.isEmpty())
-    }
-    composeRule.onNodeWithText("Spark a story idea from my experiences").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithText("Create engaging video captions").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithText("Make a cutout phone wallpaper").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithText("The mic is yours").performScrollTo().assertIsDisplayed()
+      composeRule.onAllNodesWithText("HACKER").fetchSemanticsNodes().let { nodes ->
+        org.junit.Assert.assertTrue("HACKER placeholder must not appear", nodes.isEmpty())
+      }
+      composeRule.onNodeWithText("Spark a story idea from my experiences").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithText("Create engaging video captions").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithText("Make a cutout phone wallpaper").performScrollTo().assertIsDisplayed()
 
-    vm.onAttachSampleImage()
-    composeRule.onNodeWithTag("suggestion_row_wallpaper").performClick()
-    composeRule.onNodeWithTag("send_message_button").performClick()
-    composeRule.waitUntil(timeoutMillis = 5_000) {
-      composeRule.onAllNodesWithText("Gemini 2.5 Flash • 22 tok").fetchSemanticsNodes().isNotEmpty()
-    }
+      vm.onAttachSampleImage()
+      composeRule.onNodeWithTag("suggestion_row_wallpaper").performClick()
+      composeRule.onNodeWithTag("send_message_button").performClick()
+      composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.onAllNodesWithText("Gemini 2.5 Flash • 22 tok").fetchSemanticsNodes().isNotEmpty()
+      }
 
-    composeRule.onNodeWithTag("chat_messages_list").performScrollToIndex(0)
-    composeRule.onNodeWithTag("inline_image_preview_bubble").assertIsDisplayed()
-    composeRule.onNodeWithTag("chat_messages_list").performScrollToIndex(1)
-    composeRule.onNodeWithText("Gemini 2.5 Flash • 22 tok").performScrollTo().assertIsDisplayed()
+      composeRule.onNodeWithTag("chat_messages_list").performScrollToIndex(0)
+      composeRule.onNodeWithTag("inline_image_preview_bubble").assertIsDisplayed()
+      composeRule.onNodeWithTag("chat_messages_list").performScrollToIndex(1)
+      composeRule.onNodeWithText("Gemini 2.5 Flash • 22 tok").performScrollTo().assertIsDisplayed()
+    } finally {
+      vmStore.clear()
+    }
   }
 
   @Test

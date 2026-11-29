@@ -121,7 +121,7 @@ enum class AiModelOption(
     modelId = VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID,
     shortLabel = "Auto",
     displayName = "Mousomi Auto",
-    description = "Primary gemini-2.5-flash with automatic Groq backup on HTTP 429",
+    description = "Smart auto-routing across verified Gemini and Groq models",
   ),
 }
 
