@@ -128,6 +128,8 @@ fun MainChatScreen(
   onNavigateToLens: () -> Unit = {},
   onNavigateToImageStudio: () -> Unit = {},
   onNavigateToMediaStudio: () -> Unit = {},
+  onNavigateToFileWorkspace: () -> Unit = {},
+  onNavigateToPasswordVault: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -422,6 +424,14 @@ fun MainChatScreen(
           coroutineScope.launch { drawerState.close() }
           onNavigateToMediaStudio()
         },
+        onOpenFileWorkspace = {
+          coroutineScope.launch { drawerState.close() }
+          onNavigateToFileWorkspace()
+        },
+        onOpenPasswordVault = {
+          coroutineScope.launch { drawerState.close() }
+          onNavigateToPasswordVault()
+        },
         historySearchQuery = uiState.historySearchQuery,
         onHistorySearchQueryChanged = viewModel::onHistorySearchQueryChanged,
         messageSearchResults = uiState.historySearchResults,
@@ -466,6 +476,7 @@ fun MainChatScreen(
               if (uiState.messages.isNotEmpty()) {
                 { viewModel.onToggleInChatSearch(!uiState.isInChatSearchVisible) }
               } else null,
+            authSession = uiState.authSession,
             modifier = Modifier.widthIn(max = 760.dp),
           )
 
@@ -545,6 +556,16 @@ fun MainChatScreen(
                   onSaveMusic = viewModel::onSaveGeneratedMusic,
                   onShareMusic = { mus -> viewModel.onShareGeneratedMusic(context, mus) },
                   onFollowUpSuggestionClick = viewModel::onFollowUpSuggestionClick,
+                  onSimplifyMessage = { msg ->
+                    viewModel.onFollowUpSuggestionClick(
+                      "Simplify the following answer into clear, plain everyday points:\n\n${msg.text.take(1500)}"
+                    )
+                  },
+                  onTranslateMessage = { msg ->
+                    viewModel.onFollowUpSuggestionClick(
+                      "Translate the following answer naturally into Bengali and Hindi (or English if already non-English):\n\n${msg.text.take(1500)}"
+                    )
+                  },
                   searchQuery = if (uiState.isInChatSearchVisible) uiState.inChatSearchQuery else "",
                   focusedMessageId = uiState.activeChatSearchMatchIds.getOrNull(uiState.activeChatSearchMatchIndex),
                   scrollToMessageId = uiState.scrollToMessageId,

@@ -32,10 +32,10 @@ jobs:
   validate-and-test:
     name: Validate and Test
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
-      GRADLE_OPTS: "-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
+      GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -82,25 +82,67 @@ jobs:
           fi
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Compile Debug Kotlin and unit test sources
-        timeout-minutes: 10
+      - name: Show runner resources
         run: |
+          nproc
+          free -m
+
+      - name: Compile Debug Kotlin and unit test sources
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
           ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin \
             --no-daemon \
             --max-workers=2 \
             --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
+            2>&1 | tee ci-logs/compile.log
 
       - name: Run Debug unit and Robolectric tests
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
+          set -o pipefail
+          mkdir -p ci-logs
           ./gradlew :app:testDebugUnitTest \
             --no-daemon \
             --max-workers=2 \
             --continue \
             --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
-            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+            -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m -XX:+UseG1GC" \
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 \
+            2>&1 | tee ci-logs/tests.log
+
+      - name: Explain failure (memory, crashes, failed tests)
+        if: failure() || cancelled()
+        run: |
+          {
+            echo "### Failure diagnostics"
+            echo '```'
+            free -m || true
+            echo
+            echo "Top memory users:"
+            ps aux --sort=-rss 2>/dev/null | head -n 6 || true
+            echo
+            echo "Linux OOM-killer evidence (dmesg):"
+            (sudo dmesg 2>/dev/null | grep -iE "out of memory|killed process" | tail -n 10) || true
+            echo
+            echo "JVM crash logs:"
+            find . -name 'hs_err_pid*.log' -not -path './.git/*' 2>/dev/null | head -n 5 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for LOG in ci-logs/tests.log ci-logs/compile.log; do
+            if [ -f "$LOG" ]; then
+              {
+                echo "### Last lines of $LOG"
+                echo '```'
+                tail -n 60 "$LOG"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              break
+            fi
+          done
 
       - name: Summarize unit test results and crash diagnostics
         if: always()
@@ -138,13 +180,15 @@ jobs:
             f"- XML suites: **{len(xml_files)}**",
             f"- Tests run: **{total}**, Failures: **{failures}**, Errors: **{errors}**, Skipped: **{skipped}**",
           ]
+          if total == 0:
+            summary_lines.append("- No finished test report XML was found (test JVM or Gradle may have exited early; check memory diagnostics and `ci-logs/`).")
           if bin_files:
             summary_lines.append(f"- Incomplete binary result files detected: `{bin_files}` (indicates JVM crash or step timeout)")
           if hs_errs:
             summary_lines.append(f"- JVM crash logs (`hs_err_pid`): `{hs_errs}`")
           if failed_cases:
             summary_lines.append("#### Failed Test Cases")
-            summary_lines.extend(failed_cases[:25])
+            summary_lines.extend(failed_cases[:40])
 
           summary_text = "\n".join(summary_lines)
           print(summary_text)
@@ -154,7 +198,7 @@ jobs:
               fh.write(summary_text + "\n")
           PY
 
-      - name: Upload unit test reports
+      - name: Upload unit test reports and logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -163,14 +207,16 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
-            **/hs_err_pid*.log
+            ci-logs/
+            hs_err_pid*.log
+            app/hs_err_pid*.log
           if-no-files-found: warn
 
   build-debug-apk:
     name: Build Debug APK
     needs: [ validate-and-test ]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
       GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
@@ -228,7 +274,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build Debug APK
-        timeout-minutes: 10
+        timeout-minutes: 25
         env:
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
@@ -272,7 +318,7 @@ jobs:
     needs: [ validate-and-test ]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
       GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
@@ -357,7 +403,7 @@ jobs:
 
       - name: Build Signed Release APK
         if: steps.prereqs.outputs.ready == 'true'
-        timeout-minutes: 10
+        timeout-minutes: 25
         id: build_release
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/release.keystore

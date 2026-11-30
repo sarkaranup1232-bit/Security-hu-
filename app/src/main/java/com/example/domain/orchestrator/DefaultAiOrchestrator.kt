@@ -35,8 +35,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 @Singleton
@@ -464,47 +466,68 @@ class DefaultAiOrchestrator @Inject constructor(
 
         try {
           withTimeout(90_000L) {
-            candidateProvider
-              .streamChat(
-                AiChatRequest(
-                  model = candidateSpec,
-                  systemPrompt = systemPrompt,
-                  turns = recentTurns,
-                  settings = settings,
-                  temperature = if (effectiveTaskMode || intent == IntelligenceIntent.DATA_ANALYSIS) 0.25 else 0.7,
-                  enableGoogleSearchTool = enableSearchTool,
-                  enableGoogleMapsTool = enableMapsTool,
-                )
-              )
-              .collect { event ->
-                when (event) {
-                  is AiStreamEvent.Delta -> {
-                    accumulated.append(event.text)
-                    val displayModelLabel =
-                      if (activeStatusBanner != null) "$activeStatusBanner · ${candidateSpec.displayName}"
-                      else candidateSpec.displayName
-                    emit(
-                      OrchestrationEvent.StateChanged(
-                        AiResponseState.Streaming(
-                          partialText = accumulated.toString(),
-                          modelName = displayModelLabel,
-                          tokenUsage = latestUsage,
-                        )
-                      )
-                    )
+            kotlinx.coroutines.coroutineScope {
+              var receivedFirstDelta = false
+              val firstTokenWatchdog =
+                launch {
+                  kotlinx.coroutines.delay(22_000L)
+                  if (!receivedFirstDelta && accumulated.isEmpty()) {
+                    throw java.net.SocketTimeoutException("Provider timed out waiting for first response token.")
                   }
-                  is AiStreamEvent.Usage -> {
-                    latestUsage = event.usage
-                  }
-                  AiStreamEvent.Completed -> Unit
                 }
+              try {
+                candidateProvider
+                  .streamChat(
+                    AiChatRequest(
+                      model = candidateSpec,
+                      systemPrompt = systemPrompt,
+                      turns = recentTurns,
+                      settings = settings,
+                      temperature = if (effectiveTaskMode || intent == IntelligenceIntent.DATA_ANALYSIS) 0.25 else 0.7,
+                      enableGoogleSearchTool = enableSearchTool,
+                      enableGoogleMapsTool = enableMapsTool,
+                    )
+                  )
+                  .collect { event ->
+                    when (event) {
+                      is AiStreamEvent.Delta -> {
+                        if (!receivedFirstDelta) {
+                          receivedFirstDelta = true
+                          firstTokenWatchdog.cancel()
+                        }
+                        accumulated.append(event.text)
+                        val displayModelLabel =
+                          if (activeStatusBanner != null) "$activeStatusBanner · ${candidateSpec.displayName}"
+                          else candidateSpec.displayName
+                        emit(
+                          OrchestrationEvent.StateChanged(
+                            AiResponseState.Streaming(
+                              partialText = accumulated.toString(),
+                              modelName = displayModelLabel,
+                              tokenUsage = latestUsage,
+                            )
+                          )
+                        )
+                      }
+                      is AiStreamEvent.Usage -> {
+                        latestUsage = event.usage
+                      }
+                      AiStreamEvent.Completed -> {
+                        firstTokenWatchdog.cancel()
+                      }
+                    }
+                  }
+              } finally {
+                firstTokenWatchdog.cancel()
               }
+            }
           }
           lastAttemptError = null
           break
-        } catch (e: CancellationException) {
-          throw e
         } catch (attemptErr: Throwable) {
+          if (attemptErr is CancellationException && attemptErr !is TimeoutCancellationException) {
+            throw attemptErr
+          }
           if (accumulated.isNotEmpty()) {
             throw attemptErr
           }

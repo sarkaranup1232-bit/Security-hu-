@@ -54,11 +54,13 @@ import com.example.ui.screens.AccessibilityOnboardingScreen
 import com.example.ui.screens.AssistantHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ControlCenterScreen
+import com.example.ui.screens.FileWorkspaceScreen
 import com.example.ui.screens.ImageStudioScreen
 import com.example.ui.screens.MainChatScreen
 import com.example.ui.screens.MediaStudioScreen
 import com.example.ui.screens.MemoryManagementScreen
 import com.example.ui.screens.MousomiLensScreen
+import com.example.ui.screens.PasswordVaultScreen
 import com.example.ui.screens.PermissionCenterScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.AppThemeMode
@@ -81,6 +83,8 @@ object MousomiRoutes {
   const val MEMORY_MANAGEMENT = "my_memory"
   const val IMAGE_STUDIO = "image_studio"
   const val MEDIA_STUDIO = "media_studio"
+  const val FILE_WORKSPACE = "file_workspace"
+  const val PASSWORD_VAULT = "password_vault"
 }
 
 @AndroidEntryPoint
@@ -422,6 +426,12 @@ class MainActivity : ComponentActivity() {
                 onNavigateToMediaStudio = {
                   navController.navigate(MousomiRoutes.MEDIA_STUDIO) { launchSingleTop = true }
                 },
+                onNavigateToFileWorkspace = {
+                  navController.navigate(MousomiRoutes.FILE_WORKSPACE) { launchSingleTop = true }
+                },
+                onNavigateToPasswordVault = {
+                  navController.navigate(MousomiRoutes.PASSWORD_VAULT) { launchSingleTop = true }
+                },
               )
             }
 
@@ -670,6 +680,12 @@ class MainActivity : ComponentActivity() {
                 onGoogleWebClientIdChange = viewModel::onUpdateGoogleWebClientId,
                 onTtsPersonaChange = viewModel::onUpdateTtsPersonaId,
                 onCloudTtsEnabledChange = viewModel::onUpdateCloudTtsEnabled,
+                onOpenFileWorkspace = {
+                  navController.navigate(MousomiRoutes.FILE_WORKSPACE) { launchSingleTop = true }
+                },
+                onOpenPasswordVault = {
+                  navController.navigate(MousomiRoutes.PASSWORD_VAULT) { launchSingleTop = true }
+                },
                 onBack = { navController.popBackStack() },
               )
             }
@@ -694,6 +710,18 @@ class MainActivity : ComponentActivity() {
               MediaStudioScreen(
                 uiState = uiState,
                 viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+              )
+            }
+
+            composable(MousomiRoutes.FILE_WORKSPACE) {
+              FileWorkspaceScreen(
+                onBack = { navController.popBackStack() },
+              )
+            }
+
+            composable(MousomiRoutes.PASSWORD_VAULT) {
+              PasswordVaultScreen(
                 onBack = { navController.popBackStack() },
               )
             }

@@ -415,7 +415,7 @@ class OverlayAndChatSearchTest {
 
     composeRule.waitForIdle()
     composeRule.onNodeWithTag("assistant_drawing_tool_freeform").assertIsDisplayed().performClick()
-    assertEquals(SelectionToolMode.SMART_LOOP, selectedMode)
+    assertEquals(SelectionToolMode.FREEHAND, selectedMode)
     composeRule.onNodeWithTag("assistant_drawing_tool_rectangle").assertIsDisplayed().performClick()
     assertEquals(SelectionToolMode.RECTANGLE, selectedMode)
     composeRule.onNodeWithTag("assistant_drawing_confirm_button").assertIsDisplayed().performClick()

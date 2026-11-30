@@ -121,11 +121,14 @@ object VerifiedModelCatalog {
   const val GEMINI_4_HYDROGEN_ID = "gemini-4-hydrogen"
   const val GEMINI_3_8_FLASH_ID = "gemini-3.8-flash"
   const val GEMINI_3_5_FLASH_LITE_ID = "gemini-3.5-flash-lite"
+  const val GEMINI_3_8_FLASH_TTS_ID = "gemini-3.8-flash-tts"
+  const val GEMINI_3_8_FLASH_LITE_TTS_ID = "gemini-3.8-flash-lite-tts"
   const val GEMINI_2_5_FLASH_ID = "gemini-2.5-flash"
   const val GEMINI_2_5_PRO_ID = "gemini-2.5-pro"
   const val GEMINI_2_0_FLASH_ID = "gemini-2.0-flash"
   const val GEMINI_LIVE_NATIVE_AUDIO_ID = "gemini-2.5-flash-native-audio-preview-12-2025"
   const val GEMINI_IMAGE_GEN_ID = "gemini-2.5-flash-image"
+  const val POLLINATIONS_FLUX_ID = "pollinations:flux"
 
   // Priority & Live Verified Groq Models (base URL: https://api.groq.com/openai/v1/)
   const val GROQ_LLAMA_70B_ID = "llama-3.3-70b-versatile"
@@ -137,15 +140,15 @@ object VerifiedModelCatalog {
   // Verified Cloudflare Workers AI image model
   const val CLOUDFLARE_FLUX_SCHNELL_ID = "@cf/black-forest-labs/flux-1-schnell"
 
-  // Canonical defaults
-  const val DEFAULT_HYDROGEN_BACKING_MODEL_ID = GEMINI_2_5_FLASH_ID
-  const val CARBON_REASONING_MODEL_ID = GEMINI_2_5_PRO_ID
-  const val NEON_INTERACTIVE_MODEL_ID = GEMINI_2_5_FLASH_ID
+  // Canonical defaults (UI surfaces 4 Hydrogen / 3.8 Flash / 3.5 Flash Lite; legacy 2.5/2.0 remain silent fallback)
+  const val DEFAULT_HYDROGEN_BACKING_MODEL_ID = GEMINI_4_HYDROGEN_ID
+  const val CARBON_REASONING_MODEL_ID = GEMINI_3_8_FLASH_ID
+  const val NEON_INTERACTIVE_MODEL_ID = GEMINI_4_HYDROGEN_ID
   const val FAST_FLASH_LITE_31_MODEL_ID = GEMINI_3_5_FLASH_LITE_ID
-  const val DEFAULT_AUDIO_TRANSCRIBE_MODEL_ID = GEMINI_2_5_FLASH_ID
+  const val DEFAULT_AUDIO_TRANSCRIBE_MODEL_ID = GEMINI_3_8_FLASH_ID
   const val LEGACY_HYDROGEN_FALLBACK_ID = GEMINI_2_5_FLASH_ID
   const val DEFAULT_IMAGE_MODEL_ID = GEMINI_IMAGE_GEN_ID
-  const val DEFAULT_FLASH_LITE_MODEL_ID = GEMINI_2_5_PRO_ID
+  const val DEFAULT_FLASH_LITE_MODEL_ID = GEMINI_3_8_FLASH_ID
   const val DEFAULT_LIVE_AUDIO_MODEL_ID = GEMINI_LIVE_NATIVE_AUDIO_ID
   const val DEFAULT_GROQ_REASONING_MODEL_ID = GROQ_LLAMA_70B_ID
   const val FALLBACK_GROQ_REASONING_MODEL_ID = GROQ_LLAMA_70B_ID
@@ -156,8 +159,8 @@ object VerifiedModelCatalog {
     listOf(
       GEMINI_4_HYDROGEN_ID,
       GEMINI_3_8_FLASH_ID,
-      GEMINI_2_5_FLASH_ID,
       GEMINI_3_5_FLASH_LITE_ID,
+      GEMINI_2_5_FLASH_ID,
       GEMINI_2_5_PRO_ID,
       GEMINI_2_0_FLASH_ID,
     )
@@ -193,7 +196,12 @@ object VerifiedModelCatalog {
     )
 
   val allowedImageModels: Set<String> =
-    setOf(GEMINI_IMAGE_GEN_ID, CLOUDFLARE_FLUX_SCHNELL_ID)
+    setOf(POLLINATIONS_FLUX_ID, GEMINI_IMAGE_GEN_ID, CLOUDFLARE_FLUX_SCHNELL_ID)
+
+  fun isLegacyHiddenModelId(modelId: String): Boolean {
+    val clean = modelId.trim().removePrefix("models/").lowercase()
+    return clean.contains("2.5") || clean.contains("2.0")
+  }
 
   fun sanitizeGeminiTextModelId(raw: String?): String {
     val clean = raw?.trim()?.removePrefix("models/").orEmpty()
@@ -204,7 +212,8 @@ object VerifiedModelCatalog {
       !clean.contains("image", ignoreCase = true) &&
       !clean.contains("embedding", ignoreCase = true) &&
       !clean.contains("veo", ignoreCase = true) &&
-      !clean.contains("lyria", ignoreCase = true)
+      !clean.contains("lyria", ignoreCase = true) &&
+      !clean.contains("tts", ignoreCase = true)
     ) {
       return clean
     }
@@ -234,17 +243,20 @@ object VerifiedModelCatalog {
       GEMINI_4_HYDROGEN_ID -> "Gemini 4 Hydrogen"
       GEMINI_3_8_FLASH_ID -> "Gemini 3.8 Flash"
       GEMINI_3_5_FLASH_LITE_ID -> "Gemini 3.5 Flash Lite"
-      GEMINI_2_5_FLASH_ID -> "Gemini 2.5 Flash"
-      GEMINI_2_5_PRO_ID -> "Gemini 2.5 Pro"
-      GEMINI_2_0_FLASH_ID -> "Gemini 2.0 Flash"
+      GEMINI_3_8_FLASH_TTS_ID -> "Gemini 3.8 Flash TTS"
+      GEMINI_3_8_FLASH_LITE_TTS_ID -> "Gemini 3.8 Flash Lite TTS"
+      GEMINI_2_5_FLASH_ID -> "Gemini Flash (Auto)"
+      GEMINI_2_5_PRO_ID -> "Gemini Pro Reasoning (Auto)"
+      GEMINI_2_0_FLASH_ID -> "Gemini Flash Lite (Auto)"
       GEMINI_LIVE_NATIVE_AUDIO_ID -> "Gemini Live Audio"
-      GEMINI_IMAGE_GEN_ID -> "Gemini 2.5 Flash Image"
+      GEMINI_IMAGE_GEN_ID -> "Gemini Flash Image"
+      POLLINATIONS_FLUX_ID -> "Pollinations Flux (Free)"
       GROQ_LLAMA_70B_ID -> "Groq Llama 3.3 70B Versatile"
       GROQ_LLAMA_8B_ID -> "Groq Llama 3.1 8B Instant"
       GROQ_QWEN_3_8_27B_ID -> "Groq Qwen 3.8 27B"
       GROQ_VISION_11B_ID -> "Groq Llama 3.2 11B Vision"
       CLOUDFLARE_FLUX_SCHNELL_ID -> "Flux 1 Schnell (Cloudflare)"
-      else -> modelId
+      else -> if (isLegacyHiddenModelId(modelId)) "Gemini Engine" else modelId
     }
 
   fun createGeminiDynamicSpec(
@@ -259,11 +271,11 @@ object VerifiedModelCatalog {
     val label = displayNameForModelId(cleanId)
     val short =
       when {
-        isHydrogen -> "Hydrogen"
+        isHydrogen -> "4 Hydrogen"
         isFlash38 -> "3.8 Flash"
         isLite -> "Flash Lite"
-        isPro -> "2.5 Pro"
-        cleanId == GEMINI_2_5_FLASH_ID -> "2.5 Flash"
+        isPro -> "Pro Reasoning"
+        cleanId == GEMINI_2_5_FLASH_ID -> "Gemini Flash"
         else -> cleanId.removePrefix("gemini-").take(14)
       }
     return AiModelSpec(
@@ -289,14 +301,21 @@ object VerifiedModelCatalog {
           supportsAudioInput = true,
           supportsVideoFrameAnalysis = true,
         ),
-      description = "Gemini Verified Engine · Vision, Audio & Search Grounding ($cleanId)",
-      fallbackModelIds = listOf(GEMINI_2_5_FLASH_ID, GEMINI_2_5_PRO_ID, GROQ_LLAMA_70B_ID).distinct(),
+      description = "Gemini Verified Engine · Vision, Audio & Search Grounding",
+      fallbackModelIds =
+        listOf(
+          GEMINI_3_8_FLASH_ID,
+          GEMINI_3_5_FLASH_LITE_ID,
+          GEMINI_2_5_FLASH_ID,
+          GEMINI_2_5_PRO_ID,
+          GROQ_LLAMA_70B_ID,
+        ).distinct(),
     )
   }
 
   fun createHydrogenSpec(backingModelId: String = DEFAULT_HYDROGEN_BACKING_MODEL_ID): AiModelSpec {
     val cleanId = sanitizeGeminiTextModelId(backingModelId)
-    return if (cleanId == GEMINI_2_5_PRO_ID) {
+    return if (cleanId == GEMINI_3_8_FLASH_ID) {
       createCarbonSpec().copy(selectorSlotId = HYDROGEN_SLOT_ID)
     } else {
       createGeminiDynamicSpec(cleanId, HYDROGEN_SLOT_ID)
@@ -306,33 +325,44 @@ object VerifiedModelCatalog {
   fun createImageStudioSpec(imageModelId: String = DEFAULT_IMAGE_MODEL_ID): AiModelSpec {
     val cleanId = sanitizeImageModelId(imageModelId)
     val isCf = cleanId == CLOUDFLARE_FLUX_SCHNELL_ID
+    val isPollinations = cleanId == POLLINATIONS_FLUX_ID
     return AiModelSpec(
       id = cleanId,
       selectorSlotId = IMAGE_STUDIO_SLOT_ID,
-      displayName = if (isCf) "Flux 1 Schnell (Cloudflare)" else "Gemini 2.5 Flash Image",
-      shortLabel = if (isCf) "Flux Schnell" else "2.5 Image",
+      displayName =
+        when {
+          isPollinations -> "Pollinations Flux (Free)"
+          isCf -> "Flux 1 Schnell (Cloudflare)"
+          else -> "Gemini Flash Image"
+        },
+      shortLabel =
+        when {
+          isPollinations -> "Pollinations"
+          isCf -> "Flux Schnell"
+          else -> "Flash Image"
+        },
       provider = if (isCf) ProviderType.CLOUDFLARE else ProviderType.GEMINI,
       latencyTier = LatencyTier.BALANCED,
       capabilities =
         AiCapabilities(
           supportsStreaming = false,
           supportsVision = true,
-          supportsMultiImage = !isCf,
+          supportsMultiImage = !isCf && !isPollinations,
           supportsSystemInstruction = true,
           maxContextTokens = 128_000,
           supportsImageGeneration = true,
         ),
-      description = "Verified Image Generation ($cleanId)",
-      fallbackModelIds = listOf(GEMINI_IMAGE_GEN_ID, CLOUDFLARE_FLUX_SCHNELL_ID),
+      description = "Pollinations Free Primary, Cloudflare Flux & Gemini Image Studio",
+      fallbackModelIds = listOf(POLLINATIONS_FLUX_ID, CLOUDFLARE_FLUX_SCHNELL_ID, GEMINI_IMAGE_GEN_ID),
     )
   }
 
   fun createCarbonSpec(): AiModelSpec =
     AiModelSpec(
-      id = GEMINI_2_5_PRO_ID,
+      id = CARBON_REASONING_MODEL_ID,
       selectorSlotId = FLASH_LITE_SLOT_ID,
-      displayName = "Gemini 2.5 Pro",
-      shortLabel = "2.5 Pro",
+      displayName = "Gemini 3.8 Flash",
+      shortLabel = "3.8 Flash",
       provider = ProviderType.GEMINI,
       latencyTier = LatencyTier.DEEP_REASONING,
       capabilities =
@@ -346,11 +376,12 @@ object VerifiedModelCatalog {
           supportsAudioInput = true,
           supportsVideoFrameAnalysis = true,
         ),
-      description = "Deep Reasoning, Engineering & Complex Analysis ($GEMINI_2_5_PRO_ID)",
-      fallbackModelIds = listOf(GEMINI_2_5_FLASH_ID, GROQ_LLAMA_70B_ID),
+      description = "Deep Reasoning, Engineering & Complex Analysis",
+      fallbackModelIds =
+        listOf(GEMINI_4_HYDROGEN_ID, GEMINI_2_5_FLASH_ID, GEMINI_2_5_PRO_ID, GROQ_LLAMA_70B_ID),
     )
 
-  fun createNeonSpec(): AiModelSpec = createHydrogenSpec(GEMINI_2_5_FLASH_ID)
+  fun createNeonSpec(): AiModelSpec = createHydrogenSpec(GEMINI_4_HYDROGEN_ID)
 
   val geminiFlashLite: AiModelSpec = createCarbonSpec()
 
@@ -372,8 +403,8 @@ object VerifiedModelCatalog {
           supportsAudioInput = true,
           supportsLiveAudio = true,
         ),
-      description = "Real-Time Duplex Voice & Live Vision ($GEMINI_LIVE_NATIVE_AUDIO_ID)",
-      fallbackModelIds = listOf(GEMINI_2_5_FLASH_ID),
+      description = "Real-Time Duplex Natural Voice & Live Vision",
+      fallbackModelIds = listOf(GEMINI_3_8_FLASH_ID, GEMINI_2_5_FLASH_ID),
     )
 
   fun createGroqReasoningSpec(modelId: String = GROQ_LLAMA_70B_ID): AiModelSpec {
@@ -481,7 +512,7 @@ object VerifiedModelCatalog {
   // Preserved aliases mapped to verified specs
   val geminiImageStudio: AiModelSpec = createImageStudioSpec(GEMINI_IMAGE_GEN_ID)
   val geminiPro: AiModelSpec = createCarbonSpec()
-  val geminiFlash: AiModelSpec = createHydrogenSpec(GEMINI_2_5_FLASH_ID)
+  val geminiFlash: AiModelSpec = createHydrogenSpec(GEMINI_4_HYDROGEN_ID)
   val groqReasoning: AiModelSpec = createGroqReasoningSpec(GROQ_LLAMA_70B_ID)
   val groqHelperGuard: AiModelSpec = createGroqHelperGuardSpec(GROQ_LLAMA_8B_ID)
   val groqLlama70b: AiModelSpec = createGroqReasoningSpec(GROQ_LLAMA_70B_ID)
@@ -505,10 +536,9 @@ object VerifiedModelCatalog {
       createGeminiDynamicSpec(GEMINI_4_HYDROGEN_ID),
       createGeminiDynamicSpec(GEMINI_3_8_FLASH_ID, FLASH_LITE_SLOT_ID),
       createGeminiDynamicSpec(GEMINI_3_5_FLASH_LITE_ID, FLASH_LITE_SLOT_ID),
-      geminiFlash,
-      geminiPro,
       geminiLiveAudio,
       geminiImageStudio,
+      createImageStudioSpec(POLLINATIONS_FLUX_ID),
       createImageStudioSpec(CLOUDFLARE_FLUX_SCHNELL_ID),
       groqLlama70b,
       groqLlama8bInstant,
@@ -529,13 +559,16 @@ object VerifiedModelCatalog {
 
     if (primarySpec.provider == ProviderType.GEMINI) {
       if (hasGemini) {
+        // Silent auto-discovery fallback: newer models first, then silent 2.5/2.0 API fallback
         listOf(
+          GEMINI_3_8_FLASH_ID,
+          GEMINI_3_5_FLASH_LITE_ID,
           GEMINI_2_5_FLASH_ID,
           GEMINI_2_5_PRO_ID,
           GEMINI_2_0_FLASH_ID,
         )
           .filterNot { it.equals(primarySpec.id, ignoreCase = true) }
-          .take(2)
+          .take(3)
           .forEach { id ->
             ordered += createGeminiDynamicSpec(id, primarySpec.selectorSlotId)
           }
@@ -567,8 +600,8 @@ object VerifiedModelCatalog {
       }
       if (!sameProviderOnly && hasGemini) {
         ordered += createHydrogenSpec(settings.hydrogenBackingModelId)
-        ordered += geminiFlash
         ordered += geminiPro
+        ordered += createGeminiDynamicSpec(GEMINI_2_5_FLASH_ID, HYDROGEN_SLOT_ID)
       }
     }
 
@@ -581,10 +614,11 @@ object VerifiedModelCatalog {
   fun resolveModelBySlot(slotId: String, settings: AppSettings = AppSettings()): AiModelSpec =
     when (slotId) {
       HYDROGEN_SLOT_ID, GEMINI_4_HYDROGEN_ID -> createHydrogenSpec(settings.hydrogenBackingModelId)
-      GEMINI_2_5_FLASH_ID -> createHydrogenSpec(GEMINI_2_5_FLASH_ID)
+      GEMINI_2_5_FLASH_ID -> createGeminiDynamicSpec(GEMINI_2_5_FLASH_ID, HYDROGEN_SLOT_ID)
       GEMINI_3_8_FLASH_ID -> createGeminiDynamicSpec(GEMINI_3_8_FLASH_ID, FLASH_LITE_SLOT_ID)
       GEMINI_3_5_FLASH_LITE_ID -> createGeminiDynamicSpec(GEMINI_3_5_FLASH_LITE_ID, FLASH_LITE_SLOT_ID)
-      IMAGE_STUDIO_SLOT_ID, GEMINI_IMAGE_GEN_ID -> createImageStudioSpec(settings.imageModelId)
+      IMAGE_STUDIO_SLOT_ID, GEMINI_IMAGE_GEN_ID, POLLINATIONS_FLUX_ID ->
+        createImageStudioSpec(settings.imageModelId)
       FLASH_LITE_SLOT_ID, "gemini_flash", GEMINI_2_5_PRO_ID -> createCarbonSpec()
       LIVE_AUDIO_SLOT_ID, GEMINI_LIVE_NATIVE_AUDIO_ID -> geminiLiveAudio
       GROQ_REASONING_SLOT_ID, "groq_reasoning" ->

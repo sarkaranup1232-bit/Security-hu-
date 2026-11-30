@@ -550,6 +550,8 @@ fun FloatingChatPanelCard(
   isEditImagesMode: Boolean = false,
   onToggleEditImagesMode: () -> Unit = {},
   onStartLiveVoice: () -> Unit = onToggleVoice,
+  voiceRmsNormalized: Float = 0f,
+  isLiveMuted: Boolean = false,
 ) {
   val isBusy =
     responseState is AiResponseState.Loading ||
@@ -832,6 +834,17 @@ fun FloatingChatPanelCard(
           fontSize = 11.5.sp,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
+        )
+      }
+
+      if (isMicActive) {
+        MousomiVoiceWave(
+          rmsNormalized = voiceRmsNormalized,
+          isListening = !isPaused && !isLiveMuted,
+          isPaused = isPaused,
+          isMuted = isLiveMuted,
+          barCount = 20,
+          modifier = Modifier.fillMaxWidth().height(20.dp).padding(horizontal = 4.dp),
         )
       }
 
@@ -1431,14 +1444,17 @@ fun FloatingLivePopupCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        CompactLiveAudioWaveform(
-          amplitude = if (isPaused || isMuted || !hasMicPermission) 0.04f else voiceRmsNormalized,
-          isActive = isMicActive && !isPaused && !isMuted && hasMicPermission,
-          audioMetrics = audioMetrics,
+        MousomiVoiceWave(
+          rmsNormalized = if (isPaused || isMuted || !hasMicPermission) 0f else voiceRmsNormalized,
+          isListening = isMicActive && !isPaused && !isMuted && hasMicPermission,
+          isSpeaking = isThinking && !isPaused,
+          isPaused = isPaused,
+          isMuted = isMuted,
+          barCount = 14,
           modifier =
             Modifier
-              .width(58.dp)
-              .height(20.dp)
+              .width(62.dp)
+              .height(22.dp)
               .testTag("floating_live_waveform"),
         )
         val previewLine =

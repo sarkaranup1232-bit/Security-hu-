@@ -58,14 +58,15 @@ class HybridTextToSpeechEngine @Inject constructor(
       val settings = runCatching { settingsRepository.getSettingsSnapshot() }.getOrNull()
       if (token != requestCounter.get()) return@launch
 
-      val cloudKey =
-        settings?.googleCloudTtsApiKey?.trim()?.ifBlank { settings.geminiApiKey.trim() }.orEmpty()
+      val geminiKey = settings?.geminiApiKey?.trim().orEmpty()
+      val cloudKey = settings?.googleCloudTtsApiKey?.trim().orEmpty()
 
-      if (preferences.cloudTtsEnabled && cloudKey.isNotBlank()) {
+      if (preferences.cloudTtsEnabled && (geminiKey.isNotBlank() || cloudKey.isNotBlank())) {
         cloudTts.speakIfAvailable(
           messageId = messageId,
           cleanText = cleanText,
-          apiKey = cloudKey,
+          geminiApiKey = geminiKey,
+          cloudTtsApiKey = cloudKey.ifBlank { geminiKey },
           preferences = preferences,
           onStart = onStart,
           onDone = onDone,

@@ -523,7 +523,7 @@ class MousomiLensAndAuthTest {
   @Test
   fun `verified model catalog resolves flagship presets and router handles banglish and typos`() {
     assertEquals("gemini-2.5-flash", VerifiedModelCatalog.createHydrogenSpec("gemini-2.5-flash").id)
-    assertEquals("gemini-2.5-pro", VerifiedModelCatalog.createCarbonSpec().id)
+    assertEquals("gemini-3.8-flash", VerifiedModelCatalog.createCarbonSpec().id)
     assertEquals(
       "gemini-2.5-flash-native-audio-preview-12-2025",
       VerifiedModelCatalog.DEFAULT_LIVE_AUDIO_MODEL_ID,

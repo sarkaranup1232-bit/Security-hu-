@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Search
@@ -48,8 +49,10 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.outlined.VideoLibrary
+import com.example.domain.auth.AuthUserSession
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -129,6 +132,7 @@ fun GeminiTopBar(
   resolvedAutoModelName: String? = null,
   isSearchActive: Boolean = false,
   onToggleSearch: (() -> Unit)? = null,
+  authSession: AuthUserSession = AuthUserSession(),
   modifier: Modifier = Modifier,
 ) {
   val colors = LocalMousomiColors.current
@@ -278,13 +282,23 @@ fun GeminiTopBar(
         modifier = Modifier.size(34.dp).clip(CircleShape).background(colors.avatarOrange),
         contentAlignment = Alignment.Center,
       ) {
-        Text(
-          text = "C",
-          color = Color.White,
-          fontFamily = DisplayFontFamily,
-          fontWeight = FontWeight.Medium,
-          fontSize = 16.sp,
-        )
+        val avatarInitial = authSession.displayName.trim().firstOrNull()?.uppercaseChar()?.toString()
+        if (authSession.isSignedIn && avatarInitial != null) {
+          Text(
+            text = avatarInitial,
+            color = Color.White,
+            fontFamily = DisplayFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 16.sp,
+          )
+        } else {
+          Icon(
+            imageVector = Icons.Outlined.Person,
+            contentDescription = "Account Profile",
+            tint = Color.White,
+            modifier = Modifier.size(19.dp),
+          )
+        }
       }
     }
   }
@@ -602,6 +616,8 @@ fun ChatMessagesList(
   onSaveMusic: (GeneratedMusicResult) -> Unit = {},
   onShareMusic: (GeneratedMusicResult) -> Unit = {},
   onFollowUpSuggestionClick: (String) -> Unit = {},
+  onSimplifyMessage: (ChatMessage) -> Unit = {},
+  onTranslateMessage: (ChatMessage) -> Unit = {},
   searchQuery: String = "",
   focusedMessageId: String? = null,
   scrollToMessageId: String? = null,
@@ -695,6 +711,8 @@ fun ChatMessagesList(
           onSaveMusic = onSaveMusic,
           onShareMusic = onShareMusic,
           onFollowUpSuggestionClick = onFollowUpSuggestionClick,
+          onSimplifyClick = { onSimplifyMessage(message) },
+          onTranslateClick = { onTranslateMessage(message) },
           isSearchMatch = isSearchMatch,
           isFocusedMatch = isFocusedMatch,
         )
@@ -833,6 +851,8 @@ private fun AssistantChatBubble(
   onSaveMusic: (GeneratedMusicResult) -> Unit = {},
   onShareMusic: (GeneratedMusicResult) -> Unit = {},
   onFollowUpSuggestionClick: (String) -> Unit = {},
+  onSimplifyClick: () -> Unit = {},
+  onTranslateClick: () -> Unit = {},
   isSearchMatch: Boolean = false,
   isFocusedMatch: Boolean = false,
 ) {
@@ -1040,6 +1060,70 @@ private fun AssistantChatBubble(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
+            }
+          }
+
+          if (!message.isError && message.text.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+              modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Surface(
+                onClick = onSimplifyClick,
+                shape = CircleShape,
+                color = colors.activeChipContainer.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                modifier = Modifier.minimumInteractiveComponentSize().testTag("simplify_message_${message.id}"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = "Simplify answer",
+                    tint = NeonCyan,
+                    modifier = Modifier.size(14.dp),
+                  )
+                  Text(
+                    text = "Simplify",
+                    color = onBg,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                  )
+                }
+              }
+              Surface(
+                onClick = onTranslateClick,
+                shape = CircleShape,
+                color = colors.activeChipContainer.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                modifier = Modifier.minimumInteractiveComponentSize().testTag("translate_message_${message.id}"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.Translate,
+                    contentDescription = "Translate answer",
+                    tint = ElectricBlue,
+                    modifier = Modifier.size(14.dp),
+                  )
+                  Text(
+                    text = "Translate",
+                    color = onBg,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                  )
+                }
+              }
             }
           }
 

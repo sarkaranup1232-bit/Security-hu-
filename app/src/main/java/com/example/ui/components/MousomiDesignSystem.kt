@@ -775,6 +775,18 @@ fun NeonChatComposer(
               modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 2.dp),
             )
           }
+          if (isVoiceListening && !isInlineDictationPaused && inlineDictationError.isNullOrBlank()) {
+            MousomiVoiceWave(
+              rmsNormalized = voiceRmsNormalized,
+              isListening = true,
+              barCount = 22,
+              modifier =
+                Modifier
+                  .fillMaxWidth()
+                  .height(20.dp)
+                  .padding(horizontal = 16.dp, vertical = 2.dp),
+            )
+          }
 
           if (pendingAttachments.isNotEmpty()) {
             ChatComposerAttachmentView(

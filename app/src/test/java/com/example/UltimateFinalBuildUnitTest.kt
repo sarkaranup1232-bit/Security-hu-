@@ -205,7 +205,7 @@ class UltimateFinalBuildUnitTest {
         VerifiedModelCatalog.allowedGroqModels,
       )
       assertEquals(
-        setOf("@cf/black-forest-labs/flux-1-schnell", "gemini-2.5-flash-image"),
+        setOf("pollinations:flux", "@cf/black-forest-labs/flux-1-schnell", "gemini-2.5-flash-image"),
         VerifiedModelCatalog.allowedImageModels,
       )
 
@@ -216,7 +216,7 @@ class UltimateFinalBuildUnitTest {
           groqApiKey = "gsk_TestKey123456",
         )
       val autoDecision = router.route("Summarize Kotlin coroutines", false, 0, VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID, dualSettings).getOrThrow()
-      assertEquals("gemini-2.5-flash", autoDecision.selectedModel.id)
+      assertEquals("gemini-4-hydrogen", autoDecision.selectedModel.id)
 
       val groqVision = router.route("What is in this photo?", true, 1, VerifiedModelCatalog.MOUSOMI_AUTO_SLOT_ID, AppSettings(groqApiKey = "gsk_TestKey123456")).getOrThrow()
       assertEquals("llama-3.2-11b-vision-preview", groqVision.selectedModel.id)

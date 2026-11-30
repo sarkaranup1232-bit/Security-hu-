@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -606,10 +607,9 @@ fun AssistantSessionOverlayUi(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            Row(
+            Column(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
+              verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Text(
                 text =
@@ -618,21 +618,31 @@ fun AssistantSessionOverlayUi(
                 color = Color.White.copy(alpha = 0.92f),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
-              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val isFreehand = drawingToolMode != SelectionToolMode.RECTANGLE
+              Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                val isFreehand =
+                  drawingToolMode == SelectionToolMode.FREEHAND ||
+                    drawingToolMode == SelectionToolMode.SMART_LOOP
                 Surface(
-                  onClick = { onSelectDrawingTool(SelectionToolMode.SMART_LOOP) },
+                  onClick = { onSelectDrawingTool(SelectionToolMode.FREEHAND) },
                   shape = CircleShape,
                   color = if (isFreehand) ElectricBlue.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.08f),
                   border = BorderStroke(1.dp, if (isFreehand) NeonCyan else Color.White.copy(alpha = 0.16f)),
-                  modifier = Modifier.heightIn(min = 36.dp).testTag("assistant_drawing_tool_freeform"),
+                  modifier = Modifier.minimumInteractiveComponentSize().testTag("assistant_drawing_tool_freeform"),
                 ) {
                   Text(
                     "Freeform",
                     color = Color.White,
-                    fontSize = 11.5.sp,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                   )
                 }
                 Surface(
@@ -640,13 +650,15 @@ fun AssistantSessionOverlayUi(
                   shape = CircleShape,
                   color = if (!isFreehand) ElectricBlue.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.08f),
                   border = BorderStroke(1.dp, if (!isFreehand) NeonCyan else Color.White.copy(alpha = 0.16f)),
-                  modifier = Modifier.heightIn(min = 36.dp).testTag("assistant_drawing_tool_rectangle"),
+                  modifier = Modifier.minimumInteractiveComponentSize().testTag("assistant_drawing_tool_rectangle"),
                 ) {
                   Text(
                     "Rectangle",
                     color = Color.White,
-                    fontSize = 11.5.sp,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                   )
                 }
               }
@@ -657,23 +669,26 @@ fun AssistantSessionOverlayUi(
             ) {
               OutlinedButton(
                 onClick = onCancelDrawingSelection,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("assistant_drawing_cancel_button"),
               ) {
-                Text("Cancel", color = Color.White, maxLines = 1)
+                Text("Cancel", color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
               }
               OutlinedButton(
                 onClick = onRedrawDrawingSelection,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("assistant_drawing_redraw_button"),
               ) {
-                Text("Redraw", color = Color.White, maxLines = 1)
+                Text("Redraw", color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
               }
               Button(
                 onClick = onConfirmDrawingSelection,
                 enabled = snappedDrawingResult != null,
                 colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
-                modifier = Modifier.weight(1.15f).heightIn(min = 48.dp).testTag("assistant_drawing_confirm_button"),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1.1f).heightIn(min = 48.dp).testTag("assistant_drawing_confirm_button"),
               ) {
-                Text("Analyze", color = Color.White, maxLines = 1)
+                Text("Analyze", color = Color.White, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
               }
             }
           }
@@ -1432,6 +1447,23 @@ fun AssistantSessionOverlayUi(
           onStop = onStopDictation,
           onRetry = onRetryDictation,
           modifier = Modifier.fillMaxWidth(),
+        )
+      }
+      if ((isVoiceListening || visualState == AssistantVisualState.LIVE_ASSISTANT) &&
+        !isDictationPaused &&
+        !isLivePaused &&
+        !isLiveMuted &&
+        voiceErrorText.isNullOrBlank() &&
+        !(isGenerating && assistantResponseText.isBlank())
+      ) {
+        MousomiVoiceWave(
+          rmsNormalized = voiceRmsNormalized,
+          isListening = isVoiceListening,
+          isSpeaking = visualState == AssistantVisualState.LIVE_ASSISTANT && !isVoiceListening,
+          isPaused = isDictationPaused || isLivePaused,
+          isMuted = isLiveMuted,
+          barCount = 22,
+          modifier = Modifier.fillMaxWidth().height(22.dp).padding(horizontal = 12.dp),
         )
       }
 

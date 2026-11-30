@@ -10,9 +10,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -383,6 +385,13 @@ fun DrawingAnnotationOverlay(
               valueRange = 0.25f..1.0f,
               modifier = Modifier.weight(1f),
             )
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
             if (onAttachMarkedRegion != null) {
               OutlinedButton(
                 onClick = {
@@ -406,9 +415,10 @@ fun DrawingAnnotationOverlay(
                 },
                 enabled = drawState.strokes.isNotEmpty(),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.height(44.dp).testTag("drawing_attach_button"),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("drawing_attach_button"),
               ) {
-                Text("Attach", color = NeonCyan, fontSize = 12.sp)
+                Text("Attach", color = NeonCyan, fontSize = 12.sp, maxLines = 1, softWrap = false)
               }
             }
             if (onSaveDrawing != null) {
@@ -420,11 +430,12 @@ fun DrawingAnnotationOverlay(
                 },
                 enabled = drawState.strokes.isNotEmpty(),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.height(44.dp).testTag("drawing_save_button"),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("drawing_save_button"),
               ) {
                 Icon(Icons.Outlined.BookmarkAdded, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Save", color = Color.White, fontSize = 12.sp)
+                Text("Save", color = Color.White, fontSize = 12.sp, maxLines = 1, softWrap = false)
               }
             }
             Button(
@@ -436,11 +447,12 @@ fun DrawingAnnotationOverlay(
               },
               colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
               shape = RoundedCornerShape(14.dp),
-              modifier = Modifier.height(44.dp).testTag("drawing_analyze_button"),
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+              modifier = Modifier.weight(1.1f).defaultMinSize(minHeight = 48.dp).testTag("drawing_analyze_button"),
             ) {
               Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
               Spacer(modifier = Modifier.width(5.dp))
-              Text("Submit", color = Color.White, fontSize = 12.sp)
+              Text("Submit", color = Color.White, fontSize = 12.sp, maxLines = 1, softWrap = false)
             }
           }
         }

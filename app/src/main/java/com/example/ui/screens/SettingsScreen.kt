@@ -38,8 +38,10 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Refresh
@@ -154,6 +156,8 @@ fun SettingsScreen(
   onAutoSpeakChange: (Boolean) -> Unit = {},
   onSpeechRateChange: (Float) -> Unit = {},
   onOpenPermissionCenter: () -> Unit = {},
+  onOpenFileWorkspace: () -> Unit = {},
+  onOpenPasswordVault: () -> Unit = {},
   onSaveSettings: () -> Boolean = { true },
   oneTapApiKeyInput: String = "",
   isActivatingApi: Boolean = false,
@@ -500,8 +504,8 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = hydrogenBackingModelId,
                   onValueChange = onHydrogenBackingModelIdChange,
-                  label = { Text("Primary Gemini Model ID (gemini-2.5-flash / gemini-2.5-pro)") },
-                  placeholder = { Text(VerifiedModelCatalog.GEMINI_2_5_FLASH_ID) },
+                  label = { Text("Primary Gemini Model ID (gemini-4-hydrogen / gemini-3.8-flash)") },
+                  placeholder = { Text(VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID) },
                   leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
                   singleLine = true,
                   shape = RoundedCornerShape(14.dp),
@@ -522,8 +526,8 @@ fun SettingsScreen(
                 OutlinedTextField(
                   value = imageModelId,
                   onValueChange = onImageModelIdChange,
-                  label = { Text("Image Gen Model ID (gemini-2.5-flash-image / @cf/black-forest-labs/flux-1-schnell)") },
-                  placeholder = { Text(VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID) },
+                  label = { Text("Image Gen Model ID (pollinations:flux / @cf/black-forest-labs/flux-1-schnell)") },
+                  placeholder = { Text(VerifiedModelCatalog.POLLINATIONS_FLUX_ID) },
                   leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
                   singleLine = true,
                   shape = RoundedCornerShape(14.dp),
@@ -585,6 +589,26 @@ fun SettingsScreen(
               Icon(Icons.Outlined.Shield, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(modifier = Modifier.width(8.dp))
               Text("Open Permission & Privacy Center")
+            }
+
+            OutlinedButton(
+              onClick = onOpenFileWorkspace,
+              shape = RoundedCornerShape(14.dp),
+              modifier = Modifier.fillMaxWidth().testTag("settings_open_workspace_button"),
+            ) {
+              Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(modifier = Modifier.width(8.dp))
+              Text("Open File & Media Workspace")
+            }
+
+            OutlinedButton(
+              onClick = onOpenPasswordVault,
+              shape = RoundedCornerShape(14.dp),
+              modifier = Modifier.fillMaxWidth().testTag("settings_open_vault_button"),
+            ) {
+              Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(modifier = Modifier.width(8.dp))
+              Text("Open Biometric Password Vault")
             }
           }
         }
@@ -1512,9 +1536,13 @@ private fun ProviderConfigAndDiscoveryCard(
         )
       }
 
-      if (discoveredModels.isNotEmpty()) {
+      val visibleDiscovered =
+        remember(discoveredModels) {
+          discoveredModels.filterNot { VerifiedModelCatalog.isLegacyHiddenModelId(it.id) }
+        }
+      if (visibleDiscovered.isNotEmpty()) {
         Text(
-          text = "Live Discovered Models (${discoveredModels.size}) — tap to select:",
+          text = "Live Discovered Models (${visibleDiscovered.size}) — tap to select:",
           style = MaterialTheme.typography.labelMedium,
           color = colors.mutedText,
         )
@@ -1523,7 +1551,7 @@ private fun ProviderConfigAndDiscoveryCard(
           verticalArrangement = Arrangement.spacedBy(8.dp),
           modifier = Modifier.fillMaxWidth(),
         ) {
-          discoveredModels.take(18).forEach { model ->
+          visibleDiscovered.take(18).forEach { model ->
             val selected = model.id == activeModelId
             val caps = buildList {
               if (model.supportsGoogleSearchGrounding) add("Search")

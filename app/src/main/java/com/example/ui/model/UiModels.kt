@@ -83,27 +83,27 @@ enum class AiModelOption(
 ) {
   GEMINI_4_HYDROGEN(
     modelId = VerifiedModelCatalog.HYDROGEN_SLOT_ID,
-    shortLabel = "2.5 Flash",
-    displayName = "Gemini 2.5 Flash",
-    description = "Default Primary · Multimodal Vision, Audio & Search Grounding (gemini-2.5-flash)",
+    shortLabel = "4 Hydrogen",
+    displayName = "Gemini 4 Hydrogen",
+    description = "Default Primary · Multimodal Vision, Audio & Search Grounding",
   ),
   GEMINI_IMAGE_STUDIO(
     modelId = VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID,
     shortLabel = "Image Studio",
-    displayName = "Image Studio (Flux / Gemini)",
-    description = "Verified Image Gen: @cf/black-forest-labs/flux-1-schnell & gemini-2.5-flash-image",
+    displayName = "Image Studio (Pollinations / Flux)",
+    description = "Free Primary Pollinations Flux, Optional Cloudflare & Gemini Editing",
   ),
   GEMINI_FLASH_LITE(
     modelId = VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
-    shortLabel = "2.5 Pro",
-    displayName = "Gemini 2.5 Pro",
-    description = "Deep Reasoning, Engineering, Law & Complex Tasks (gemini-2.5-pro)",
+    shortLabel = "3.8 Flash",
+    displayName = "Gemini 3.8 Flash",
+    description = "Deep Reasoning, Engineering, Law & Complex Tasks",
   ),
   GEMINI_LIVE_AUDIO(
     modelId = VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID,
     shortLabel = "Live Audio",
     displayName = "Gemini Live Audio",
-    description = "Real-Time Duplex Voice & Live Vision (gemini-2.5-flash-native-audio-preview-12-2025)",
+    description = "Real-Time Duplex Natural Voice & Live Vision",
   ),
   GROQ_HIGH_SPEED_REASONING(
     modelId = VerifiedModelCatalog.GROQ_REASONING_SLOT_ID,

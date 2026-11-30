@@ -158,7 +158,7 @@ fun ImageStudioScreen(
                 overflow = TextOverflow.Ellipsis,
               )
               Text(
-                text = "Gemini Image Studio • On-Device ML Kit • Offline Poster",
+                text = "Pollinations Flux (Free) • Cloudflare • On-Device ML Kit",
                 style = MaterialTheme.typography.labelSmall,
                 color = NeonCyan,
                 maxLines = 1,

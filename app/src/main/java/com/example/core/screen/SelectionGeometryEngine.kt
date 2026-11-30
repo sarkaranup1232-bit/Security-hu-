@@ -110,7 +110,23 @@ class SelectionGeometryEngine @Inject constructor(
         deltaYNorm = deltaYNorm,
         targetAspectRatio = targetAspectRatio,
       )
-    return current.copy(boundingBox = updatedBox)
+    val oldBox = current.boundingBox
+    val remappedContour =
+      if (current.simplifiedContour.isEmpty()) {
+        emptyList()
+      } else {
+        val oldW = (oldBox.right - oldBox.left).coerceAtLeast(0.0001f)
+        val oldH = (oldBox.bottom - oldBox.top).coerceAtLeast(0.0001f)
+        val newW = (updatedBox.right - updatedBox.left).coerceAtLeast(0.0001f)
+        val newH = (updatedBox.bottom - updatedBox.top).coerceAtLeast(0.0001f)
+        current.simplifiedContour.map { p ->
+          NormPoint(
+            x = (updatedBox.left + ((p.x - oldBox.left) / oldW) * newW).coerceIn(0f, 1f),
+            y = (updatedBox.top + ((p.y - oldBox.top) / oldH) * newH).coerceIn(0f, 1f),
+          )
+        }
+      }
+    return current.copy(boundingBox = updatedBox, simplifiedContour = remappedContour)
   }
 
   /**

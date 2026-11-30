@@ -118,6 +118,7 @@ fun SelectionToolbar(
       }
 
       Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
@@ -165,6 +166,8 @@ fun SelectionToolbar(
               color = if (hasSnappedSelection) Color.White else Color.White.copy(alpha = 0.35f),
               fontSize = 12.sp,
               fontWeight = FontWeight.Medium,
+              maxLines = 1,
+              softWrap = false,
             )
           }
         }
@@ -192,6 +195,8 @@ fun SelectionToolbar(
               color = Color.White.copy(alpha = 0.9f),
               fontSize = 12.sp,
               fontWeight = FontWeight.Medium,
+              maxLines = 1,
+              softWrap = false,
             )
           }
         }
@@ -212,7 +217,7 @@ fun SelectionToolbar(
           modifier = Modifier.minimumInteractiveComponentSize().testTag("selection_confirm_button"),
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
           ) {
@@ -227,6 +232,8 @@ fun SelectionToolbar(
               color = if (hasSnappedSelection) Color.White else Color.White.copy(alpha = 0.45f),
               fontSize = 12.5.sp,
               fontWeight = FontWeight.SemiBold,
+              maxLines = 1,
+              softWrap = false,
             )
           }
         }

@@ -76,9 +76,9 @@ class Part3IntelligenceUnitTest {
     assertEquals(7, models.size)
     assertEquals(
       listOf(
-        "Gemini 2.5 Flash",
-        "Gemini 2.5 Flash Image",
-        "Gemini 2.5 Pro",
+        "Gemini 4 Hydrogen",
+        "Gemini Flash Image",
+        "Gemini 3.8 Flash",
         "Gemini Live Audio",
         "Groq Llama 3.3 70B Versatile",
         "Groq Llama 3.1 8B Instant",
@@ -107,8 +107,8 @@ class Part3IntelligenceUnitTest {
         requestedModelId = VerifiedModelCatalog.HYDROGEN_SLOT_ID,
         settings = settings,
       ).getOrThrow()
-    assertEquals("Gemini 2.5 Flash", primaryRoute.selectedModel.displayName)
-    assertEquals("gemini-2.5-flash", primaryRoute.selectedModel.id)
+    assertEquals("Gemini 4 Hydrogen", primaryRoute.selectedModel.displayName)
+    assertEquals("gemini-4-hydrogen", primaryRoute.selectedModel.id)
     assertEquals(ProviderType.GEMINI, primaryRoute.selectedModel.provider)
 
     val groqRoute =

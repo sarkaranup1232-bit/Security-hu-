@@ -88,12 +88,28 @@ interface ImageGenerationProvider {
 }
 
 object ImageProviderCatalog {
+  const val POLLINATIONS_FLUX = VerifiedModelCatalog.POLLINATIONS_FLUX_ID
   const val CLOUDFLARE_FLUX_SCHNELL = "@cf/black-forest-labs/flux-1-schnell"
   const val CLOUDFLARE_SD_INPAINTING = "@cf/runwayml/stable-diffusion-v1-5-inpainting"
   const val CLOUDFLARE_SD_IMG2IMG = "@cf/runwayml/stable-diffusion-v1-5-img2img"
 
   fun getCapabilitiesCatalog(settings: AppSettings): List<ImageProviderCapabilities> =
     listOf(
+      ImageProviderCapabilities(
+        providerId = "pollinations_flux",
+        displayName = "Pollinations.ai Flux (Free Primary)",
+        modelId = POLLINATIONS_FLUX,
+        supportsTextToImage = true,
+        supportsImageToImage = false,
+        supportsInpaintingMask = false,
+        supportsBackgroundRemoval = false,
+        supportsPortraitEnhancement = false,
+        isFreeTierEligible = true,
+        requiresBilling = false,
+        maxInputBytes = 4L * 1024L * 1024L,
+        supportedFormats = setOf("image/png", "image/jpeg"),
+        billingNotice = "Free zero-key Flux text-to-image generation via Pollinations.ai.",
+      ),
       ImageProviderCapabilities(
         providerId = "cloudflare_flux",
         displayName = "Cloudflare Workers AI (Flux Schnell)",
@@ -122,7 +138,7 @@ object ImageProviderCatalog {
         requiresBilling = true,
         maxInputBytes = 8L * 1024L * 1024L,
         supportedFormats = setOf("image/png", "image/jpeg", "image/webp"),
-        billingNotice = "Gemini Image Generation (gemini-2.5-flash-image).",
+        billingNotice = "Gemini Image Generation & Editing Studio.",
       ),
       ImageProviderCapabilities(
         providerId = "https_proxy",
@@ -396,19 +412,66 @@ class CompositeImageGenerationProvider @Inject constructor(
         settings.cloudflareApiToken.isNotBlank()
     val key = settings.geminiApiKey.trim()
 
+    val prefersPollinationsPrimary =
+      pollinationsImageService != null &&
+        request.sourceImage == null &&
+        !request.requiresMaskInpainting &&
+        (
+          modelId == VerifiedModelCatalog.POLLINATIONS_FLUX_ID ||
+            settings.strictFreeImageOnly ||
+            (key.isEmpty() && !hasCloudflare)
+          )
+
+    if (prefersPollinationsPrimary && pollinationsImageService != null) {
+      val pollResult =
+        pollinationsImageService.generateImage(
+          prompt = request.prompt,
+          width = request.aspectWidth,
+          height = request.aspectHeight,
+          seed = request.seed,
+          enhancePromptEnabled = request.enhancePrompt,
+          settings = settings,
+          parentMediaId = request.parentMediaId,
+          rootMediaId = request.rootMediaId,
+          nextVersionNumber = request.nextVersionNumber,
+          editInstruction = request.editInstruction,
+          onStage = { stage -> emit(ImageGenerationEvent.Stage(stage)) },
+        )
+      pollResult.getOrNull()?.let { result ->
+        persistTaskAndAssetSafe(request, result, "pollinations_flux", result.providerModel)
+        emit(ImageGenerationEvent.Success(result))
+        return@flow
+      }
+      if (settings.strictFreeImageOnly || (!hasCloudflare && key.isEmpty())) {
+        emit(
+          ImageGenerationEvent.Failure(
+            message =
+              pollResult.exceptionOrNull()?.localizedMessage
+                ?: "Pollinations Flux image generation failed. Check network or add Cloudflare Workers AI credentials in Settings.",
+            terminalStatus = ImageGenerationStatus.FAILED,
+          )
+        )
+        return@flow
+      }
+    }
+
     if ((modelId == ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL || (key.isEmpty() && hasCloudflare)) &&
       hasCloudflare
     ) {
-      executeViaCloudflare(request, settings, sourceKind, this)
-      return@flow
+      if (executeViaCloudflare(request, settings, sourceKind, this)) {
+        return@flow
+      }
+      if (settings.strictFreeImageOnly || key.isEmpty()) {
+        return@flow
+      }
     }
 
-    if (key.isNotEmpty()) {
+    if (key.isNotEmpty() && !settings.strictFreeImageOnly) {
       executeViaGemini(request, VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID, key, sourceKind, this)
     } else {
       emit(
         ImageGenerationEvent.Failure(
-          message = "Add a Gemini API key (gemini-2.5-flash-image) or Cloudflare Workers AI credentials (@cf/black-forest-labs/flux-1-schnell) in Settings.",
+          message = "Configure Pollinations Flux, Cloudflare Workers AI, or a Gemini API key in Settings to generate or edit images.",
           terminalStatus = ImageGenerationStatus.FAILED,
         )
       )

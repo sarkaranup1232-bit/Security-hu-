@@ -270,7 +270,7 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
       }
     }
 
-    // Mousomi Auto: default primary is gemini-2.5-flash with automatic Groq fallback
+    // Mousomi Auto: default primary is Gemini 4 Hydrogen with silent discovery & automatic Groq fallback
     val operatingMode =
       runCatching { OperatingMode.valueOf(settings.operatingModeName) }
         .getOrDefault(OperatingMode.NORMAL_CHAT)
@@ -352,6 +352,7 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
       VerifiedModelCatalog.GEMINI_2_5_PRO_ID -> proSpec
       VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID,
       "GEMINI_IMAGE_STUDIO",
+      VerifiedModelCatalog.POLLINATIONS_FLUX_ID,
       VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID -> imageSpec
       VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID,
       "GEMINI_LIVE_AUDIO",

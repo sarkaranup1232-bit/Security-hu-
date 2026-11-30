@@ -50,6 +50,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.MovieCreation
@@ -153,6 +154,7 @@ import com.example.ui.components.AnimatedAIOrb
 import com.example.ui.components.DraggableLiveOrbStage
 import com.example.ui.components.EdgeLightPerimeterOverlay
 import com.example.ui.components.GeminiFourPointSparkle
+import com.example.ui.components.MousomiVoiceWave
 import com.example.ui.components.RainbowLiveWaveformDiscButton
 import com.example.ui.components.VoiceWaveform
 import com.example.ui.model.AiModelOption
@@ -181,6 +183,8 @@ fun MousomiDrawerContent(
   onOpenAssistantHub: () -> Unit = {},
   onOpenLens: () -> Unit = {},
   onOpenMediaStudio: () -> Unit = {},
+  onOpenFileWorkspace: () -> Unit = {},
+  onOpenPasswordVault: () -> Unit = {},
   historySearchQuery: String = "",
   onHistorySearchQueryChanged: ((String) -> Unit)? = null,
   messageSearchResults: List<DomainMessageSearchHit> = emptyList(),
@@ -500,6 +504,22 @@ fun MousomiDrawerContent(
           )
 
           NavigationDrawerItem(
+            label = { Text("File & Media Workspace") },
+            selected = false,
+            onClick = onOpenFileWorkspace,
+            icon = { Icon(Icons.Outlined.Folder, contentDescription = null, tint = NeonCyan) },
+            modifier = Modifier.testTag("drawer_file_workspace"),
+          )
+
+          NavigationDrawerItem(
+            label = { Text("Password & Secrets Vault") },
+            selected = false,
+            onClick = onOpenPasswordVault,
+            icon = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = WarmAmber) },
+            modifier = Modifier.testTag("drawer_password_vault"),
+          )
+
+          NavigationDrawerItem(
             label = { Text("Device, Tasks & Alarms") },
             selected = false,
             onClick = onOpenAssistantHub,
@@ -587,13 +607,13 @@ fun ModelSelectionBottomSheet(
     remember {
       listOf(
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
-          "Gemini 2.5 Flash" to "Default Primary · Multimodal & Search Grounding",
+          com.example.domain.model.VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
+          "Gemini 4 Hydrogen" to "Default Primary · Multimodal & Search Grounding",
           AiModelOption.GEMINI_4_HYDROGEN,
         ),
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
-          "Gemini 2.5 Pro" to "Deep Reasoning, Engineering & Complex Coding",
+          com.example.domain.model.VerifiedModelCatalog.GEMINI_3_8_FLASH_ID,
+          "Gemini 3.8 Flash" to "Deep Reasoning, Engineering & Complex Coding",
           AiModelOption.GEMINI_FLASH_LITE,
         ),
         Triple(
@@ -602,8 +622,8 @@ fun ModelSelectionBottomSheet(
           AiModelOption.GROQ_HIGH_SPEED_REASONING,
         ),
         Triple(
-          com.example.domain.model.VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID,
-          "Flux 1 Schnell · Image" to "Cloudflare Flux / Gemini 2.5 Flash Image",
+          com.example.domain.model.VerifiedModelCatalog.POLLINATIONS_FLUX_ID,
+          "Pollinations & Flux · Image" to "Pollinations Free Flux / Cloudflare / Gemini Image",
           AiModelOption.GEMINI_IMAGE_STUDIO,
         ),
       )
@@ -637,14 +657,14 @@ fun ModelSelectionBottomSheet(
         flagshipModes.forEach { (modelId, titleAndBadge, mappedOption) ->
           val isActive =
             when (modelId) {
-              com.example.domain.model.VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID ->
+              com.example.domain.model.VerifiedModelCatalog.POLLINATIONS_FLUX_ID ->
                 selectedModel == AiModelOption.GEMINI_IMAGE_STUDIO
-              com.example.domain.model.VerifiedModelCatalog.GEMINI_2_5_PRO_ID ->
+              com.example.domain.model.VerifiedModelCatalog.GEMINI_3_8_FLASH_ID ->
                 selectedModel == AiModelOption.GEMINI_FLASH_LITE
               com.example.domain.model.VerifiedModelCatalog.GROQ_LLAMA_70B_ID ->
                 selectedModel == AiModelOption.GROQ_HIGH_SPEED_REASONING
               else ->
-                selectedModel == AiModelOption.GEMINI_4_HYDROGEN && activeHydrogenBackingId == modelId
+                selectedModel == AiModelOption.GEMINI_4_HYDROGEN
             }
           Surface(
             onClick = { onSelectFlagshipMode(modelId, mappedOption) },
@@ -1254,6 +1274,7 @@ fun VoiceInputDialog(
   onStopListening: () -> Unit,
   onUseTranscript: (String) -> Unit,
   onDismiss: () -> Unit,
+  voiceRmsNormalized: Float = 0f,
 ) {
   val colors = LocalMousomiColors.current
   Dialog(onDismissRequest = onDismiss) {
@@ -1295,6 +1316,16 @@ fun VoiceInputDialog(
           textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(6.dp))
+
+        if (hasAudioPermission && voiceState is VoiceState.Listening) {
+          MousomiVoiceWave(
+            rmsNormalized = voiceRmsNormalized,
+            isListening = true,
+            barCount = 18,
+            modifier = Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 12.dp, vertical = 2.dp),
+          )
+          Spacer(modifier = Modifier.height(6.dp))
+        }
 
         val bodyText =
           when {
@@ -1579,6 +1610,31 @@ fun GeminiLiveOverlay(
             }
           }
         }
+      }
+
+      if (!isPaused && !isMuted &&
+        (voiceState is VoiceState.Listening ||
+          voiceState is VoiceState.Speaking ||
+          effectiveFrame.sessionPhase == LiveSessionPhase.USER_SPEAKING ||
+          effectiveFrame.sessionPhase == LiveSessionPhase.AI_SPEAKING)
+      ) {
+        MousomiVoiceWave(
+          rmsNormalized = liveAmplitude,
+          isListening =
+            voiceState is VoiceState.Listening ||
+              effectiveFrame.sessionPhase == LiveSessionPhase.USER_SPEAKING,
+          isSpeaking =
+            voiceState is VoiceState.Speaking ||
+              effectiveFrame.sessionPhase == LiveSessionPhase.AI_SPEAKING,
+          isPaused = isPaused,
+          isMuted = isMuted,
+          barCount = 24,
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .height(24.dp)
+              .padding(horizontal = 8.dp),
+        )
       }
 
       if (showControlsDrawer) {
@@ -1981,6 +2037,20 @@ fun MinimizedGeminiLivePill(
         orbSize = 34.dp,
         audioMetrics = audioMetrics,
         reactiveFrame = reactiveFrame,
+      )
+      MousomiVoiceWave(
+        rmsNormalized = if (isPaused || isMuted) 0f else (reactiveFrame?.reactiveAmplitude ?: voiceRmsNormalized),
+        isListening =
+          voiceState is VoiceState.Listening ||
+            reactiveFrame?.sessionPhase == LiveSessionPhase.LISTENING ||
+            reactiveFrame?.sessionPhase == LiveSessionPhase.USER_SPEAKING,
+        isSpeaking =
+          voiceState is VoiceState.Speaking ||
+            reactiveFrame?.sessionPhase == LiveSessionPhase.AI_SPEAKING,
+        isPaused = isPaused,
+        isMuted = isMuted,
+        barCount = 10,
+        modifier = Modifier.width(38.dp).height(18.dp),
       )
       Text(
         text =

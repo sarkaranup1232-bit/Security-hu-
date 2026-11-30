@@ -183,10 +183,10 @@ class FlagshipAndImageStudioTest {
     val geminiSettings = AppSettings(geminiApiKey = "test-gemini-key", groqApiKey = "gsk_test")
 
     val flash = router.route("Deep research", false, 0, VerifiedModelCatalog.HYDROGEN_SLOT_ID, geminiSettings).getOrThrow()
-    assertEquals(VerifiedModelCatalog.GEMINI_2_5_FLASH_ID, flash.selectedModel.id)
+    assertEquals(VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID, flash.selectedModel.id)
 
-    val pro = router.route("Latest headlines", false, 0, VerifiedModelCatalog.GEMINI_2_5_PRO_ID, geminiSettings).getOrThrow()
-    assertEquals(VerifiedModelCatalog.GEMINI_2_5_PRO_ID, pro.selectedModel.id)
+    val pro = router.route("Latest headlines", false, 0, VerifiedModelCatalog.GEMINI_3_8_FLASH_ID, geminiSettings).getOrThrow()
+    assertEquals(VerifiedModelCatalog.GEMINI_3_8_FLASH_ID, pro.selectedModel.id)
 
     val groq70b = router.route("Write Kotlin binary search", false, 0, VerifiedModelCatalog.GROQ_LLAMA_70B_ID, geminiSettings).getOrThrow()
     assertEquals(VerifiedModelCatalog.GROQ_LLAMA_70B_ID, groq70b.selectedModel.id)
@@ -246,17 +246,17 @@ class FlagshipAndImageStudioTest {
           selectedModel = AiModelOption.GEMINI_4_HYDROGEN,
           onSelectModel = {},
           onDismiss = {},
-          activeHydrogenBackingId = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+          activeHydrogenBackingId = VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
           onSelectFlagshipMode = { id, _ -> selectedFlagshipId = id },
         )
       }
     }
 
-    composeRule.onNodeWithTag("flagship_mode_gemini-2.5-flash").assertIsDisplayed()
-    composeRule.onNodeWithTag("flagship_mode_gemini-2.5-pro").assertIsDisplayed()
+    composeRule.onNodeWithTag("flagship_mode_gemini-4-hydrogen").assertIsDisplayed()
+    composeRule.onNodeWithTag("flagship_mode_gemini-3.8-flash").assertIsDisplayed()
     composeRule.onNodeWithTag("flagship_mode_llama-3.3-70b-versatile").performScrollTo().assertIsDisplayed()
-    composeRule.onNodeWithTag("flagship_mode_@cf/black-forest-labs/flux-1-schnell").performScrollTo().performClick()
-    assertEquals("@cf/black-forest-labs/flux-1-schnell", selectedFlagshipId)
+    composeRule.onNodeWithTag("flagship_mode_pollinations:flux").performScrollTo().performClick()
+    assertEquals("pollinations:flux", selectedFlagshipId)
     composeRule.onAllNodesWithContentDescription("Selected").assertCountEquals(1)
   }
 

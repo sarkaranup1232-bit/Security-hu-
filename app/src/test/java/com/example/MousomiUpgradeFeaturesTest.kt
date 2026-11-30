@@ -226,7 +226,7 @@ class MousomiUpgradeFeaturesTest {
   }
 
   @Test
-  fun `DefaultModelRouter and AudioIntelligenceEngine resolve exact whitelisted Gemini 2_5 Flash and Pro models`() {
+  fun `DefaultModelRouter and AudioIntelligenceEngine resolve exact whitelisted Gemini 4 Hydrogen and 3_8 Flash models`() {
     val settings = com.example.domain.model.AppSettings(geminiApiKey = "AIza-test-key")
     val router = com.example.domain.router.DefaultModelRouter()
 
@@ -239,7 +239,7 @@ class MousomiUpgradeFeaturesTest {
         settings = settings,
         operatingMode = com.example.domain.model.OperatingMode.ANALYSIS_THINK,
       ).getOrThrow()
-    assertEquals("gemini-2.5-pro", deepDecision.selectedModel.id)
+    assertEquals("gemini-3.8-flash", deepDecision.selectedModel.id)
 
     val taskDecision =
       router.routeWithOperatingMode(
@@ -250,7 +250,7 @@ class MousomiUpgradeFeaturesTest {
         settings = settings,
         operatingMode = com.example.domain.model.OperatingMode.TASK_MODE,
       ).getOrThrow()
-    assertEquals("gemini-2.5-flash", taskDecision.selectedModel.id)
+    assertEquals("gemini-4-hydrogen", taskDecision.selectedModel.id)
 
     val fastDecision =
       router.route(
@@ -260,14 +260,14 @@ class MousomiUpgradeFeaturesTest {
         requestedModelId = com.example.domain.model.VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
         settings = settings,
       ).getOrThrow()
-    assertEquals("gemini-2.5-pro", fastDecision.selectedModel.id)
+    assertEquals("gemini-3.8-flash", fastDecision.selectedModel.id)
 
     val transcribeModel =
       com.example.multimodal.audio.AudioIntelligenceEngine.selectAudioTranscriptionModel(
         com.example.domain.model.VerifiedModelCatalog.createHydrogenSpec(),
         settings,
       )
-    assertEquals("gemini-2.5-flash", transcribeModel)
+    assertEquals("gemini-4-hydrogen", transcribeModel)
   }
 
   @Test

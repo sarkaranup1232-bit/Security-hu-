@@ -476,14 +476,14 @@ class OneTapApiActivationService @Inject constructor(
             if (isDefaultFlashSetting) {
               VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatCandidateIds }
                 ?: prioritizedIds.firstOrNull()
-                ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+                ?: VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID
             } else {
               prioritizedIds.firstOrNull { id ->
                 id.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true)
               }
                 ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatCandidateIds }
                 ?: prioritizedIds.firstOrNull()
-                ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+                ?: VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID
             }
           val preferredImageModel =
             if (existingSettings.imageModelId == VerifiedModelCatalog.CLOUDFLARE_FLUX_SCHNELL_ID) {
@@ -491,6 +491,12 @@ class OneTapApiActivationService @Inject constructor(
             } else {
               VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID
             }
+
+          val visibleDiscoveredModels =
+            (prioritizedIds + rawIds)
+              .distinct()
+              .filterNot { VerifiedModelCatalog.isLegacyHiddenModelId(it) }
+              .take(15)
 
           val hasResearch = hasChat || existingSettings.externalSearchUrl.isNotBlank()
           val updated =
@@ -507,7 +513,9 @@ class OneTapApiActivationService @Inject constructor(
               providerId = "gemini",
               displayName = "Google Gemini API",
               status = ProviderConnectionHealth.CONNECTED,
-              activeModelId = preferredFlash,
+              activeModelId =
+                if (VerifiedModelCatalog.isLegacyHiddenModelId(preferredFlash)) VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID
+                else preferredFlash,
               quotaDetail = "$verifiedCount models verified",
               isFreeTier = true,
               lastCheckedAtMs = now,
@@ -554,7 +562,7 @@ class OneTapApiActivationService @Inject constructor(
                     reasoningAvailable = true,
                     videoAndMusicAvailable = hasVideoOrMusic,
                   ),
-                discoveredModelIds = (prioritizedIds + rawIds).distinct().take(15),
+                discoveredModelIds = visibleDiscoveredModels,
                 verifiedAtMs = now,
                 providerSnapshots = listOf(snapshot),
               ),

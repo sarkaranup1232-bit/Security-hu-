@@ -2444,6 +2444,8 @@ open class MousomiOverlayService : Service() {
           val userLiveTranscript by geminiLiveVoiceEngine.userTranscript.collectAsState()
           val aiLiveTranscript by geminiLiveVoiceEngine.assistantTranscript.collectAsState()
           val paused by isOverlayPaused.collectAsState()
+          val muted by isOverlayMuted.collectAsState()
+          val voiceRms by voiceController.audioRmsNormalized.collectAsState()
           val maxCardDp by panelMaxHeightDpState
 
           LaunchedEffect(aiLiveTranscript, liveStatus) {
@@ -2538,6 +2540,8 @@ open class MousomiOverlayService : Service() {
                 sessionStateManager.collapseToOrb()
                 attachSystemOrb()
               },
+              voiceRmsNormalized = voiceRms,
+              isLiveMuted = muted,
             )
           }
         }
@@ -3486,8 +3490,20 @@ open class MousomiOverlayService : Service() {
               }
           }
         } catch (ce: CancellationException) {
-          overlayResponseState.value = AiResponseState.Cancelled
-          throw ce
+          if (ce !is kotlinx.coroutines.TimeoutCancellationException) {
+            overlayResponseState.value = AiResponseState.Cancelled
+            throw ce
+          }
+          val msg = "Request timed out waiting for AI response. Tap Retry or switch models."
+          overlayResponseState.value = AiResponseState.Error(msg)
+          floatingSessionStore.setStatusBanner(msg)
+          assistantTurnId?.let { tid ->
+            floatingSessionStore.updateAssistantTurn(
+              assistantTurnId = tid,
+              text = msg,
+              modelLabel = latestModelLabel,
+            )
+          }
         } catch (t: Throwable) {
           val msg = t.localizedMessage?.takeIf { it.isNotBlank() }
             ?: "Overlay analysis timed out or could not reach AI provider."

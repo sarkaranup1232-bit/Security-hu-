@@ -10,9 +10,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import com.example.domain.model.ResponseLanguage
+import com.example.domain.model.VerifiedModelCatalog
 import com.example.domain.model.VoiceGender
 import com.example.domain.model.VoicePreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
@@ -127,8 +129,35 @@ class CloudTextToSpeechEngine @Inject constructor(
     onDone: () -> Unit,
     onFallbackRequired: (String) -> Unit,
   ) {
-    val cleanKey = apiKey.trim()
-    if (!preferences.cloudTtsEnabled || cleanKey.isBlank() || cleanText.length > MAX_CLOUD_TTS_CHARS) {
+    speakIfAvailable(
+      messageId = messageId,
+      cleanText = cleanText,
+      geminiApiKey = apiKey,
+      cloudTtsApiKey = apiKey,
+      preferences = preferences,
+      onStart = onStart,
+      onDone = onDone,
+      onFallbackRequired = onFallbackRequired,
+    )
+  }
+
+  fun speakIfAvailable(
+    messageId: String,
+    cleanText: String,
+    geminiApiKey: String,
+    cloudTtsApiKey: String,
+    preferences: VoicePreferences,
+    onStart: (String) -> Unit,
+    onDone: () -> Unit,
+    onFallbackRequired: (String) -> Unit,
+  ) {
+    val cleanGeminiKey = geminiApiKey.trim()
+    val cleanCloudKey = cloudTtsApiKey.trim().ifBlank { cleanGeminiKey }
+    if (
+      !preferences.cloudTtsEnabled ||
+      (cleanGeminiKey.isBlank() && cleanCloudKey.isBlank()) ||
+      cleanText.length > MAX_CLOUD_TTS_CHARS
+    ) {
       onFallbackRequired("Cloud TTS unconfigured or skipped.")
       return
     }
@@ -138,14 +167,15 @@ class CloudTextToSpeechEngine @Inject constructor(
     activeJob =
       scope.launch {
         try {
-          val mp3Bytes =
-            synthesizeMp3(
+          val synthesized =
+            synthesizeBestAvailable(
               cleanText = cleanText,
-              apiKey = cleanKey,
+              geminiApiKey = cleanGeminiKey,
+              cloudTtsApiKey = cleanCloudKey,
               preferences = preferences,
             )
           if (token != playbackToken.get()) return@launch
-          if (mp3Bytes == null || mp3Bytes.isEmpty()) {
+          if (synthesized == null || synthesized.first.isEmpty()) {
             mainHandler.post {
               if (token == playbackToken.get()) {
                 onFallbackRequired("Cloud TTS synthesis returned empty audio.")
@@ -154,8 +184,9 @@ class CloudTextToSpeechEngine @Inject constructor(
             return@launch
           }
 
-          val audioFile = File(context.cacheDir, "mousomi_tts_${token}.mp3")
-          audioFile.writeBytes(mp3Bytes)
+          val (audioBytes, extension) = synthesized
+          val audioFile = File(context.cacheDir, "mousomi_tts_${token}.$extension")
+          audioFile.writeBytes(audioBytes)
           tempAudioFile = audioFile
 
           withContext(Dispatchers.Main) {
@@ -183,6 +214,122 @@ class CloudTextToSpeechEngine @Inject constructor(
           }
         }
       }
+  }
+
+  private fun synthesizeBestAvailable(
+    cleanText: String,
+    geminiApiKey: String,
+    cloudTtsApiKey: String,
+    preferences: VoicePreferences,
+  ): Pair<ByteArray, String>? {
+    if (geminiApiKey.isNotBlank()) {
+      for (ttsModel in listOf(
+        VerifiedModelCatalog.GEMINI_3_8_FLASH_TTS_ID,
+        VerifiedModelCatalog.GEMINI_3_8_FLASH_LITE_TTS_ID,
+      )) {
+        val geminiAudio = synthesizeGeminiNaturalVoice(cleanText, geminiApiKey, ttsModel, preferences)
+        if (geminiAudio != null && geminiAudio.first.isNotEmpty()) {
+          return geminiAudio
+        }
+      }
+    }
+    if (cloudTtsApiKey.isNotBlank()) {
+      val mp3 = synthesizeMp3(cleanText, cloudTtsApiKey, preferences)
+      if (mp3 != null && mp3.isNotEmpty()) {
+        return mp3 to "mp3"
+      }
+    }
+    return null
+  }
+
+  private fun synthesizeGeminiNaturalVoice(
+    cleanText: String,
+    apiKey: String,
+    modelId: String,
+    preferences: VoicePreferences,
+  ): Pair<ByteArray, String>? {
+    val persona = VoicePersonaCatalog.resolvePersona(preferences.ttsPersonaId, preferences.voiceGender)
+    val baseTag = preferences.preferredLanguage.effectiveLocaleTag()
+    val detectedTag =
+      if (preferences.autoLanguageDetection || preferences.preferredLanguage == ResponseLanguage.AUTO) {
+        SpeechTextSanitizer.detectDominantLanguageTag(cleanText, baseTag)
+      } else {
+        baseTag
+      }
+    val styleCue =
+      when {
+        detectedTag.startsWith("bn", ignoreCase = true) -> "Speak naturally in Bengali/Bangla exactly as written:"
+        detectedTag.startsWith("hi", ignoreCase = true) -> "Speak naturally in Hindi exactly as written:"
+        else -> "Read the following text aloud naturally and warmly:"
+      }
+
+    val bodyJson =
+      JSONObject().apply {
+        put(
+          "contents",
+          org.json.JSONArray().put(
+            JSONObject().apply {
+              put("role", "user")
+              put(
+                "parts",
+                org.json.JSONArray().put(JSONObject().put("text", "$styleCue\n$cleanText")),
+              )
+            }
+          ),
+        )
+        put(
+          "generationConfig",
+          JSONObject().apply {
+            put("responseModalities", org.json.JSONArray().put("AUDIO"))
+            put(
+              "speechConfig",
+              JSONObject().put(
+                "voiceConfig",
+                JSONObject().put(
+                  "prebuiltVoiceConfig",
+                  JSONObject().put("voiceName", persona.liveVoiceName),
+                ),
+              ),
+            )
+          },
+        )
+      }
+
+    val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$modelId:generateContent"
+    val request =
+      Request.Builder()
+        .url(endpoint)
+        .addHeader("x-goog-api-key", apiKey)
+        .addHeader("Content-Type", "application/json; charset=utf-8")
+        .post(bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+        .build()
+
+    return runCatching {
+      okHttpClient.newCall(request).execute().use { response ->
+        if (!response.isSuccessful) return@use null
+        val raw = response.body?.string().orEmpty()
+        if (raw.isBlank()) return@use null
+        val root = JSONObject(raw)
+        val parts =
+          root.optJSONArray("candidates")
+            ?.optJSONObject(0)
+            ?.optJSONObject("content")
+            ?.optJSONArray("parts")
+            ?: return@use null
+        for (i in 0 until parts.length()) {
+          val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData") ?: continue
+          val b64 = inlineData.optString("data", "")
+          val mime = inlineData.optString("mimeType", "audio/wav")
+          if (b64.isNotBlank()) {
+            val rawAudio = Base64.decode(b64, Base64.DEFAULT)
+            if (rawAudio.isNotEmpty()) {
+              return@use wrapPcmAsWavIfNeeded(rawAudio, mime)
+            }
+          }
+        }
+        null
+      }
+    }.getOrNull()
   }
 
   private fun synthesizeMp3(
@@ -427,5 +574,65 @@ class CloudTextToSpeechEngine @Inject constructor(
         }
       }
     }
+
+    fun wrapPcmAsWavIfNeeded(
+      audioBytes: ByteArray,
+      mimeType: String,
+      sampleRateHz: Int = 24000,
+    ): Pair<ByteArray, String> {
+      val lower = mimeType.lowercase(Locale.ROOT)
+      if (lower.contains("mp3") || lower.contains("mpeg")) return audioBytes to "mp3"
+      if (lower.contains("ogg")) return audioBytes to "ogg"
+      val alreadyRiff =
+        audioBytes.size >= 12 &&
+          audioBytes[0] == 'R'.code.toByte() &&
+          audioBytes[1] == 'I'.code.toByte() &&
+          audioBytes[2] == 'F'.code.toByte() &&
+          audioBytes[3] == 'F'.code.toByte()
+      if (alreadyRiff || (lower.contains("wav") && !lower.contains("pcm") && !lower.contains("l16"))) {
+        return audioBytes to "wav"
+      }
+      val rate =
+        Regex("rate=(\\d+)", RegexOption.IGNORE_CASE)
+          .find(mimeType)
+          ?.groupValues
+          ?.getOrNull(1)
+          ?.toIntOrNull()
+          ?.coerceIn(8000, 48000)
+          ?: sampleRateHz
+      val dataLen = audioBytes.size
+      val byteRate = rate * 2
+      val totalDataLen = dataLen + 36
+      val out = ByteArrayOutputStream(44 + dataLen)
+      out.write("RIFF".toByteArray(Charsets.US_ASCII))
+      out.write(intToLittleEndian(totalDataLen))
+      out.write("WAVE".toByteArray(Charsets.US_ASCII))
+      out.write("fmt ".toByteArray(Charsets.US_ASCII))
+      out.write(intToLittleEndian(16)) // PCM chunk size
+      out.write(shortToLittleEndian(1)) // PCM format = 1
+      out.write(shortToLittleEndian(1)) // Mono
+      out.write(intToLittleEndian(rate))
+      out.write(intToLittleEndian(byteRate))
+      out.write(shortToLittleEndian(2)) // Block align
+      out.write(shortToLittleEndian(16)) // Bits per sample
+      out.write("data".toByteArray(Charsets.US_ASCII))
+      out.write(intToLittleEndian(dataLen))
+      out.write(audioBytes)
+      return out.toByteArray() to "wav"
+    }
+
+    private fun intToLittleEndian(value: Int): ByteArray =
+      byteArrayOf(
+        (value and 0xFF).toByte(),
+        ((value ushr 8) and 0xFF).toByte(),
+        ((value ushr 16) and 0xFF).toByte(),
+        ((value ushr 24) and 0xFF).toByte(),
+      )
+
+    private fun shortToLittleEndian(value: Int): ByteArray =
+      byteArrayOf(
+        (value and 0xFF).toByte(),
+        ((value ushr 8) and 0xFF).toByte(),
+      )
   }
 }

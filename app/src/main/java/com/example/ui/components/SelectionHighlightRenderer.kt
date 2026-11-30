@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import com.example.core.screen.CropHandle
+import com.example.core.screen.DetectedRegionShape
 import com.example.core.screen.SelectionGeometryEngine
 import com.example.core.screen.SelectionGeometryResult
 import com.example.core.screen.SelectionToolMode
@@ -163,31 +164,110 @@ fun SelectionHighlightRenderer(
 
       // Subtle dark outer scrim while keeping the inside region 100% crystal-clear bright
       drawRect(color = Color.Black.copy(alpha = dimBackgroundAlpha), size = size)
-      drawRoundRect(
-        color = Color.Transparent,
-        topLeft = rect.topLeft,
-        size = rect.size,
-        cornerRadius = CornerRadius(cornerPx, cornerPx),
-        blendMode = BlendMode.Clear,
-      )
 
-      // Subtle internal tint pulse inside border edge without obscuring content
-      drawRoundRect(
-        color = NeonCyan.copy(alpha = 0.04f),
-        topLeft = rect.topLeft,
-        size = rect.size,
-        cornerRadius = CornerRadius(cornerPx, cornerPx),
-      )
+      val shape = snappedResult?.detectedShape
+      val contour = snappedResult?.simplifiedContour.orEmpty()
+      if (shape == DetectedRegionShape.FREEHAND_LOOP && contour.size >= 3) {
+        val origLeft = snappedBox.left
+        val origTop = snappedBox.top
+        val origW = (snappedBox.right - snappedBox.left).coerceAtLeast(0.0001f)
+        val origH = (snappedBox.bottom - snappedBox.top).coerceAtLeast(0.0001f)
+        val mappedOffsets =
+          contour.map { pt ->
+            val rx = ((pt.x - origLeft) / origW).coerceIn(0f, 1f)
+            val ry = ((pt.y - origTop) / origH).coerceIn(0f, 1f)
+            Offset(rect.left + rx * rect.width, rect.top + ry * rect.height)
+          }
+        val contourPath = buildSmoothQuadraticPath(mappedOffsets).apply { close() }
+        drawPath(
+          path = contourPath,
+          color = Color.Transparent,
+          blendMode = BlendMode.Clear,
+        )
+        drawPath(
+          path = contourPath,
+          color = NeonCyan.copy(alpha = 0.04f),
+        )
+        drawPath(
+          path = contourPath,
+          brush =
+            Brush.linearGradient(
+              listOf(NeonCyan, ElectricBlue, NeonViolet, NeonMagenta, Color(0xFFFDE68A)),
+              start = rect.topLeft,
+              end = rect.bottomRight,
+            ),
+          style = Stroke(width = 6f * density, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        drawPath(
+          path = contourPath,
+          color = Color.White.copy(alpha = 0.94f * pulseAlpha),
+          style = Stroke(width = 2.4f * density, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        // Corner handles for resize/drag affordance
+        listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight).forEach { corner ->
+          drawCircle(color = NeonCyan, radius = 5.5f * density, center = corner)
+          drawCircle(color = Color.White, radius = 3f * density, center = corner)
+        }
+      } else if (shape == DetectedRegionShape.CIRCLE || shape == DetectedRegionShape.OVAL) {
+        drawOval(
+          color = Color.Transparent,
+          topLeft = rect.topLeft,
+          size = rect.size,
+          blendMode = BlendMode.Clear,
+        )
+        drawOval(
+          color = NeonCyan.copy(alpha = 0.04f),
+          topLeft = rect.topLeft,
+          size = rect.size,
+        )
+        drawOval(
+          brush =
+            Brush.linearGradient(
+              listOf(NeonCyan, ElectricBlue, NeonViolet, NeonMagenta, Color(0xFFFDE68A)),
+              start = rect.topLeft,
+              end = rect.bottomRight,
+            ),
+          topLeft = rect.topLeft,
+          size = rect.size,
+          style = Stroke(width = 4.5f * density),
+        )
+        drawOval(
+          color = Color.White.copy(alpha = 0.9f * pulseAlpha),
+          topLeft = rect.topLeft,
+          size = rect.size,
+          style = Stroke(width = 1.8f * density),
+        )
+        listOf(rect.topLeft, rect.topRight, rect.bottomLeft, rect.bottomRight).forEach { corner ->
+          drawCircle(color = NeonCyan, radius = 5.5f * density, center = corner)
+          drawCircle(color = Color.White, radius = 3f * density, center = corner)
+        }
+      } else {
+        drawRoundRect(
+          color = Color.Transparent,
+          topLeft = rect.topLeft,
+          size = rect.size,
+          cornerRadius = CornerRadius(cornerPx, cornerPx),
+          blendMode = BlendMode.Clear,
+        )
 
-      drawNeonSelectionFrame(
-        rect = rect,
-        cornerRadiusPx = cornerPx,
-        sweepAngleDeg = sweepAngle,
-        pulseAlpha = pulseAlpha,
-        paint = paint,
-        shaderMatrix = shaderMatrix,
-        nativeRect = nativeRect,
-      )
+        // Subtle internal tint pulse inside border edge without obscuring content
+        drawRoundRect(
+          color = NeonCyan.copy(alpha = 0.04f),
+          topLeft = rect.topLeft,
+          size = rect.size,
+          cornerRadius = CornerRadius(cornerPx, cornerPx),
+        )
+
+        drawNeonSelectionFrame(
+          rect = rect,
+          cornerRadiusPx = cornerPx,
+          sweepAngleDeg = sweepAngle,
+          pulseAlpha = pulseAlpha,
+          paint = paint,
+          shaderMatrix = shaderMatrix,
+          nativeRect = nativeRect,
+        )
+      }
     } else if (activeStrokePoints.isNotEmpty()) {
       // Very light ambient dim so the bright glowing drawing finger stroke stands out sharply while screen remains visible
       drawRect(color = Color.Black.copy(alpha = 0.14f), size = size)

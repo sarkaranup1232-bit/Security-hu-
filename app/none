@@ -3,701 +3,818 @@ W/OverlayConfig: partition_order.xml does not exist.
 E/FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.provider.flags cannot be found on the device
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
 E/FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
 W/FileTestStorage: Output properties is not supported.
 I/Tracing: Tracer added: class androidx.test.platform.tracing.AndroidXTracer
 D/EventInjectionStrategy: Creating injection strategy with input manager.
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
 D/DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@70c7dce
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@70c7dce
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@70c7dce
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@70c7dce
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@70c7dce
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c7dce in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4c85872c
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4c85872c
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4c85872c
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4c85872c
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4c85872c
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4c85872c in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@53db0554
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@59b3fa3a
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@423f8d57
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@423f8d57
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@423f8d57
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@423f8d57
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@423f8d57
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@423f8d57 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@6910a861
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@6910a861
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@6910a861
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@6910a861
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@6910a861
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6910a861 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@2c9cb6a3
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@124d2a75
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@51e9f518
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@51e9f518
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@51e9f518
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@51e9f518
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@51e9f518
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@51e9f518 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@352c47dc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@352c47dc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@352c47dc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@352c47dc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@352c47dc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@352c47dc in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@3ed2c32a
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@2ac1788d
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@2bde46d7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@2bde46d7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@2bde46d7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@2bde46d7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@2bde46d7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2bde46d7 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@3f0677ee
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@3f0677ee
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@3f0677ee
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@3f0677ee
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@3f0677ee
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3f0677ee in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@3453bb0b
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@65ec5633
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@5dfffccf
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@5dfffccf
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@5dfffccf
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@5dfffccf
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@5dfffccf
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5dfffccf in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@f6fc264
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@f6fc264
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@f6fc264
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@f6fc264
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@f6fc264
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f6fc264 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@14424dc5
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@742a88a6
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@2640850c
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@2640850c
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@2640850c
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4f9f0d67
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4f9f0d67
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4f9f0d67
 W/WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
 Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@2640850c
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@2640850c
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2640850c in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4f9f0d67
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4f9f0d67
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4f9f0d67 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@51bd1cd3
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@38e1ae65
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@79dc31e
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@79dc31e
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@79dc31e
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@79dc31e
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@79dc31e
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@79dc31e in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@5da552b6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@5da552b6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@5da552b6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@5da552b6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@5da552b6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5da552b6 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@72c203a6
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@85f86a3
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@45dfb720
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@45dfb720
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@45dfb720
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@45dfb720
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@45dfb720
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45dfb720 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@33bd8fd7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@33bd8fd7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@33bd8fd7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@33bd8fd7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@33bd8fd7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@33bd8fd7 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@22dd1d72
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@192ba5a0
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7f02ebc3
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7f02ebc3
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7f02ebc3
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7f02ebc3
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7f02ebc3
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7f02ebc3 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@53a1a577
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@53a1a577
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@53a1a577
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@53a1a577
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@53a1a577
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@53a1a577 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@681adbec
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@64e6b3bf
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7ab1d7dd
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7ab1d7dd
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7ab1d7dd
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@6784a124
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@6784a124
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@6784a124
 I/DisplayManager: Implicitly registering for refresh rate
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7ab1d7dd
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7ab1d7dd
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7ab1d7dd in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@6784a124
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@6784a124
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6784a124 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@161ed8bf
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@14373237
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@2209e988
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@2209e988
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@2209e988
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@2209e988
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@2209e988
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2209e988 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@c0302d7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@c0302d7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@c0302d7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@c0302d7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@c0302d7
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@c0302d7 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@4782f9cb
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@48a7e109
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@f5bb74a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@f5bb74a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@f5bb74a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@f5bb74a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@f5bb74a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@f5bb74a in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4a6592a6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4a6592a6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4a6592a6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4a6592a6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4a6592a6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4a6592a6 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@b60a5c
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@11c5723
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7c98e904
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7c98e904
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7c98e904
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7c98e904
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7c98e904
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7c98e904 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@6b34c4ce
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@6b34c4ce
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@6b34c4ce
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@6b34c4ce
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@6b34c4ce
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6b34c4ce in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@5b1cc3c3
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@25393742
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@29c477b8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@29c477b8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@29c477b8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@29c477b8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@29c477b8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@29c477b8 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7d6c18eb
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7d6c18eb
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7d6c18eb
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7d6c18eb
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7d6c18eb
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d6c18eb in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@6a6031b4
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@7ccd99b0
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@70c5ee54
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@70c5ee54
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@70c5ee54
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@70c5ee54
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@70c5ee54
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@70c5ee54 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@2dce22ae
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@2dce22ae
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@2dce22ae
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@2dce22ae
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@2dce22ae
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2dce22ae in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@3581692a
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@41188c5a
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@1b47254
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@1b47254
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@1b47254
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@1b47254
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@1b47254
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1b47254 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@17d6c5c6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@17d6c5c6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@17d6c5c6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@17d6c5c6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@17d6c5c6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@17d6c5c6 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@54eeb56e
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@1c9c5ffc
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4bc2df73
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4bc2df73
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4bc2df73
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@45439dd0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@45439dd0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@45439dd0
 W/WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
 Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4bc2df73
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4bc2df73
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4bc2df73 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@45439dd0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@45439dd0
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@45439dd0 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@1a4d6a6
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@49b2490b
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4ac54659
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4ac54659
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4ac54659
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@5ce9338a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@5ce9338a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@5ce9338a
 W/WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
 Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4ac54659
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4ac54659
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4ac54659 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@5ce9338a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@5ce9338a
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ce9338a in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@22b889c5
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@2950fbb7
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@7d0ef2c4
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@7d0ef2c4
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@7d0ef2c4
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@7d0ef2c4
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@7d0ef2c4
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@7d0ef2c4 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@63e2b2f6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@63e2b2f6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@63e2b2f6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@63e2b2f6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@63e2b2f6
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@63e2b2f6 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@1a439650
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@748b3e93
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@678d1d4a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@678d1d4a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@678d1d4a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@678d1d4a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@678d1d4a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@678d1d4a in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@34b7af92
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@34b7af92
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@34b7af92
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@34b7af92
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@34b7af92
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@34b7af92 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@290ed1b4
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@5ade3518
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@372f7af0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@372f7af0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@372f7af0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@372f7af0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@372f7af0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@372f7af0 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@13e06059
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@13e06059
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@13e06059
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@13e06059
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@13e06059
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@13e06059 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@1d298741
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@423d1481
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@73188505
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@73188505
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@73188505
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@73188505
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@73188505
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@73188505 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@3be1ebc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@3be1ebc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@3be1ebc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@3be1ebc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@3be1ebc
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3be1ebc in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@6bd03f42
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@179f20a8
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@538f0c35
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@538f0c35
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@538f0c35
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@538f0c35
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@538f0c35
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@538f0c35 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@be63e19
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@be63e19
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@be63e19
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@be63e19
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@be63e19
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@be63e19 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@ab4b7f
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@313bdb51
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@3fd0ee8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@3fd0ee8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@3fd0ee8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@3fd0ee8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@3fd0ee8
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3fd0ee8 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@71ee8b14
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@71ee8b14
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@71ee8b14
+W/WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@71ee8b14
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@71ee8b14
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@71ee8b14 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@53be056c
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@20874d60
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@1c93b8b7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@1c93b8b7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@1c93b8b7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@1c93b8b7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@1c93b8b7
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@1c93b8b7 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@35c5998
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@35c5998
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@35c5998
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@35c5998
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@35c5998
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@35c5998 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@76d68c57
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@638cc03e
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@5ecaf76a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@5ecaf76a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@5ecaf76a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@5ecaf76a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@5ecaf76a
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5ecaf76a in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@3de43c72
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@3de43c72
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@3de43c72
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@3de43c72
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@3de43c72
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3de43c72 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@3ac7ae07
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@61ff754b
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@54fea1e0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@54fea1e0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@54fea1e0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@54fea1e0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@54fea1e0
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@54fea1e0 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@2d19c377
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@2d19c377
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@2d19c377
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@2d19c377
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@2d19c377
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@2d19c377 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@5b4fc18b
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@79347b1c
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4cb57896
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4cb57896
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4cb57896
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4cb57896
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4cb57896
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4cb57896 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@530fcb20
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@530fcb20
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@530fcb20
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@530fcb20
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@530fcb20
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@530fcb20 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@24e12cfb
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@16e0fb93
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@6389f55
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@6389f55
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@6389f55
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@6389f55
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@6389f55
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@6389f55 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4665d40f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4665d40f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4665d40f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4665d40f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4665d40f
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4665d40f in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@d534229
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@71767751
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 W/OverlayConfig: partition_order.xml does not exist.
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
 V/Configuration: Updating configuration, locales updated from [] to [en_US]
-W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #51
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #248
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #256
-W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #264
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: PRE_ON_CREATE
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: PRE_ON_CREATE
 V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: CREATED
-V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@22d01a88
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: STARTED
-V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@22d01a88
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: RESUMED
-V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@22d01a88
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: PAUSED
-V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@22d01a88
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: STOPPED
-V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@22d01a88
-D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@22d01a88 in: DESTROYED
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@4e9d6f89
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@4e9d6f89
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@4e9d6f89
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@4e9d6f89
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@4e9d6f89
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@4e9d6f89 in: DESTROYED
 V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
-W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f30d69bfce0@3162a6cd
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@32e3ee10
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/OverlayConfig: partition_order.xml does not exist.
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@39cd0c54
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@39cd0c54
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@39cd0c54
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@39cd0c54
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@39cd0c54
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@39cd0c54 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@8da0120
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/OverlayConfig: partition_order.xml does not exist.
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@78c3871e
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@78c3871e
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@78c3871e
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@78c3871e
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@78c3871e
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@78c3871e in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@16ed4d6e
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/OverlayConfig: partition_order.xml does not exist.
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@5392b129
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@5392b129
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@5392b129
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@5392b129
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@5392b129
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@5392b129 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@5127bf02
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/OverlayConfig: partition_order.xml does not exist.
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@138aa672
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@138aa672
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@138aa672
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@138aa672
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@138aa672
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@138aa672 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@4834d247
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/OverlayConfig: partition_order.xml does not exist.
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+V/Configuration: Updating configuration, locales updated from [] to [en_US]
+W/PackageParser: Unknown element under <manifest>: queries at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #52
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #238
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #246
+W/PackageParser: Unknown element under <service>: property at /app/applet/app/build/intermediates/apk_for_local_test/debugUnitTest/packageDebugUnitTestForUnitTest/apk-for-local-test.ap_ Binary XML file line #254
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: PRE_ON_CREATE
+V/ActivityScenario: Activity lifecycle changed event received but ignored because the reported transition was not ON_CREATE while the last known transition was PRE_ON_CREATE
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: CREATED
+V/ActivityScenario: Update currentActivityStage to CREATED, currentActivity=androidx.activity.ComponentActivity@3068fe42
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: STARTED
+V/ActivityScenario: Update currentActivityStage to STARTED, currentActivity=androidx.activity.ComponentActivity@3068fe42
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: RESUMED
+V/ActivityScenario: Update currentActivityStage to RESUMED, currentActivity=androidx.activity.ComponentActivity@3068fe42
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: PAUSED
+V/ActivityScenario: Update currentActivityStage to PAUSED, currentActivity=androidx.activity.ComponentActivity@3068fe42
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: STOPPED
+V/ActivityScenario: Update currentActivityStage to STOPPED, currentActivity=androidx.activity.ComponentActivity@3068fe42
+D/LifecycleMonitor: Lifecycle status change: androidx.activity.ComponentActivity@3068fe42 in: DESTROYED
+V/ActivityScenario: Update currentActivityStage to DESTROYED, currentActivity=null
+W/WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$Lambda/0x00007f75469bf4b8@956e443

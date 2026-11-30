@@ -83,28 +83,35 @@ class PollinationsImageService @Inject constructor(
 
     val apiKey = settings.geminiApiKey.trim()
     if (apiKey.isNotBlank()) {
-      val direct =
-        runCatching {
-          val resp =
-            geminiApiService.generateContent(
-              model = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
-              apiKey = apiKey,
-              request =
-                GeminiGenerateRequest(
-                  contents = listOf(GeminiContent(role = "user", parts = listOf(GeminiPart(text = instruction)))),
-                  generationConfig = GeminiGenerationConfig(temperature = 0.7),
-                ),
-            )
-          resp.body()
-            ?.candidates
-            ?.firstOrNull()
-            ?.content
-            ?.parts
-            ?.mapNotNull { it.text }
-            ?.joinToString(" ")
-            ?.trim()
-        }.getOrNull()
-      if (!direct.isNullOrBlank()) return@withContext direct
+      for (candidate in listOf(
+        VerifiedModelCatalog.GEMINI_3_8_FLASH_ID,
+        VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
+        VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+      )) {
+        val direct =
+          runCatching {
+            val resp =
+              geminiApiService.generateContent(
+                model = candidate,
+                apiKey = apiKey,
+                request =
+                  GeminiGenerateRequest(
+                    contents = listOf(GeminiContent(role = "user", parts = listOf(GeminiPart(text = instruction)))),
+                    generationConfig = GeminiGenerationConfig(temperature = 0.7),
+                  ),
+              )
+            if (!resp.isSuccessful) return@runCatching null
+            resp.body()
+              ?.candidates
+              ?.firstOrNull()
+              ?.content
+              ?.parts
+              ?.mapNotNull { it.text }
+              ?.joinToString(" ")
+              ?.trim()
+          }.getOrNull()
+        if (!direct.isNullOrBlank()) return@withContext direct
+      }
     }
 
     if (clean.length < 48) {

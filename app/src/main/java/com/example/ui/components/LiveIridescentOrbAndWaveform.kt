@@ -25,9 +25,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -395,6 +398,95 @@ fun ChatBarVoiceWaveformStrip(
           modifier = Modifier.testTag("voice_bar_error_text"),
         )
       }
+    }
+  }
+}
+
+/**
+ * Reusable real-time microphone voice-wave animation driven strictly by live mic RMS
+ * ([rmsNormalized]) or active AI speech, settling cleanly to a subtle calm spine when paused/muted/idle.
+ */
+@Composable
+fun MousomiVoiceWave(
+  rmsNormalized: Float,
+  isListening: Boolean,
+  isSpeaking: Boolean = false,
+  isPaused: Boolean = false,
+  isMuted: Boolean = false,
+  barCount: Int = 18,
+  modifier: Modifier = Modifier,
+) {
+  val isActive = (isListening || isSpeaking) && !isPaused && !isMuted
+  val targetEnergy = if (isActive) rmsNormalized.coerceIn(0.05f, 1f) else 0f
+  val smoothRms by
+    animateFloatAsState(
+      targetValue = targetEnergy,
+      animationSpec = tween(durationMillis = 75, easing = FastOutSlowInEasing),
+      label = "mousomi_voice_wave_rms",
+    )
+
+  val safeBarCount = barCount.coerceIn(6, 32)
+  val history =
+    remember(safeBarCount) {
+      androidx.compose.runtime.mutableStateListOf<Float>().apply { repeat(safeBarCount) { add(0f) } }
+    }
+  androidx.compose.runtime.LaunchedEffect(rmsNormalized, isActive, safeBarCount) {
+    if (!isActive) {
+      for (i in history.indices) {
+        history[i] = 0f
+      }
+    } else {
+      if (history.size != safeBarCount) {
+        history.clear()
+        repeat(safeBarCount) { history.add(0f) }
+      }
+      if (history.isNotEmpty()) {
+        history.removeAt(0)
+        history.add(rmsNormalized.coerceIn(0.05f, 1f))
+      }
+    }
+  }
+
+  Canvas(modifier = modifier) {
+    val w = size.width
+    val h = size.height
+    if (w < 6f || h < 4f) return@Canvas
+    val cy = h * 0.5f
+    val barW = (w / (safeBarCount * 1.9f)).coerceIn(2f, 4.5f * density)
+    val step = if (safeBarCount <= 1) 0f else (w - barW) / (safeBarCount - 1)
+    val palette =
+      listOf(
+        Color(0xFF22D3EE),
+        Color(0xFF3B82F6),
+        Color(0xFF8B5CF6),
+        Color(0xFFEC4899),
+        Color(0xFFFDE68A),
+      )
+
+    for (i in 0 until safeBarCount) {
+      val sample = history.getOrElse(i) { 0f }
+      val envelope = sin(((i + 1f) / (safeBarCount + 1f)) * PI).toFloat().coerceIn(0.28f, 1f)
+      val barH =
+        if (!isActive) {
+          (2.5f * density).coerceAtMost(h)
+        } else {
+          val level = (sample * 0.68f + smoothRms * 0.32f) * envelope
+          (3f * density + level * (h - 3f * density)).coerceIn(3f * density, h)
+        }
+      val cIdx = ((i.toFloat() / safeBarCount) * palette.size).toInt().coerceIn(0, palette.lastIndex)
+      val barColor =
+        when {
+          isMuted -> Color(0xFFF59E0B).copy(alpha = 0.55f)
+          isPaused -> Color.White.copy(alpha = 0.36f)
+          isActive -> palette[cIdx]
+          else -> Color.White.copy(alpha = 0.25f)
+        }
+      drawRoundRect(
+        color = barColor,
+        topLeft = Offset(i * step, cy - barH * 0.5f),
+        size = Size(barW, barH),
+        cornerRadius = CornerRadius(barW * 0.5f, barW * 0.5f),
+      )
     }
   }
 }

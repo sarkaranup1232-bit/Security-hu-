@@ -73,12 +73,38 @@ class ImageStudioFacade @Inject constructor(
   ): Result<GeneratedImageResult> {
     val ratio = resolveAspectRatio(state.aspectRatioLabel)
     val parsedSeed = overrideSeed ?: state.seedText.trim().toLongOrNull()
+    val cleanPrompt = state.promptInput.trim().ifBlank { "A cinematic neon-lit studio artwork" }
+    val selectedModel = com.example.domain.model.VerifiedModelCatalog.sanitizeImageModelId(settings.imageModelId)
+    val hasCloudflare =
+      settings.cloudflareAccountId.isNotBlank() && settings.cloudflareApiToken.isNotBlank()
+    val forceCloudflarePrimary =
+      selectedModel == com.example.ai.image.ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL && hasCloudflare
+
+    if (!forceCloudflarePrimary) {
+      val freeRes =
+        pollinationsImageService.generateImage(
+          prompt = cleanPrompt,
+          width = ratio.widthPx,
+          height = ratio.heightPx,
+          seed = parsedSeed,
+          enhancePromptEnabled = state.enhancePromptEnabled,
+          settings = settings,
+          onStage = onStage,
+        )
+      if (freeRes.isSuccess) {
+        return freeRes
+      }
+      if (settings.strictFreeImageOnly && !hasCloudflare) {
+        return freeRes
+      }
+    }
+
     var result: GeneratedImageResult? = null
     var failure: String? = null
 
     imageGenerationProvider.generateOrEdit(
       ImageGenerationRequest(
-        prompt = state.promptInput.trim().ifBlank { "A cinematic neon-lit studio artwork" },
+        prompt = cleanPrompt,
         settings = settings,
         featureType = ImageEditFeatureType.TEXT_TO_IMAGE,
         aspectWidth = ratio.widthPx,
