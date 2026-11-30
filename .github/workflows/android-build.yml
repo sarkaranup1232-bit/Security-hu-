@@ -32,7 +32,7 @@ jobs:
   validate-and-test:
     name: Validate and Test
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
       GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
@@ -88,19 +88,20 @@ jobs:
           free -m
 
       - name: Compile Debug Kotlin and unit test sources
-        timeout-minutes: 20
+        timeout-minutes: 12
         run: |
           set -o pipefail
           mkdir -p ci-logs
           ./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin \
             --no-daemon \
             --max-workers=2 \
+            --continue \
             --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC" \
             2>&1 | tee ci-logs/compile.log
 
       - name: Run Debug unit and Robolectric tests
-        timeout-minutes: 30
+        timeout-minutes: 13
         run: |
           set -o pipefail
           mkdir -p ci-logs
@@ -216,7 +217,7 @@ jobs:
     name: Build Debug APK
     needs: [ validate-and-test ]
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
       GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
@@ -274,7 +275,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build Debug APK
-        timeout-minutes: 25
+        timeout-minutes: 12
         env:
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           INPUT_VERSION_NAME: ${{ inputs.version_name }}
@@ -318,7 +319,7 @@ jobs:
     needs: [ validate-and-test ]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     env:
       JAVA_OPTS: "-Xms256m -Xmx1536m -XX:+UseG1GC"
       GRADLE_OPTS: "-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseG1GC"
@@ -403,7 +404,7 @@ jobs:
 
       - name: Build Signed Release APK
         if: steps.prereqs.outputs.ready == 'true'
-        timeout-minutes: 25
+        timeout-minutes: 12
         id: build_release
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/release.keystore

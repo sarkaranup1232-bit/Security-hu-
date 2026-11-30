@@ -309,9 +309,10 @@ class MousomiSystemUpgradeWaveTests {
   }
 
   @Test
-  fun `GeminiTopBar hides hardcoded C for guests and ChatMessagesList shows Simplify and Translate pills`() {
+  fun `GeminiTopBar hides hardcoded C for guests and ChatMessagesList shows Simplify, Translate, and Save Note pills`() {
     var simplifyClickedId = ""
     var translateClickedId = ""
+    var saveNoteClickedId = ""
     var voiceWaveActive = true
 
     composeRule.setContent {
@@ -353,6 +354,7 @@ class MousomiSystemUpgradeWaveTests {
             onStopSpeaking = {},
             onSimplifyMessage = { simplifyClickedId = it.id },
             onTranslateMessage = { translateClickedId = it.id },
+            onSaveNoteMessage = { saveNoteClickedId = it.id },
           )
         }
       }
@@ -366,5 +368,41 @@ class MousomiSystemUpgradeWaveTests {
     assertEquals("ai_1", simplifyClickedId)
     composeRule.onNodeWithTag("translate_message_ai_1").assertIsDisplayed().performClick()
     assertEquals("ai_1", translateClickedId)
+    composeRule.onNodeWithTag("save_note_ai_1").assertIsDisplayed().performClick()
+    assertEquals("ai_1", saveNoteClickedId)
   }
+
+  @Test
+  fun `NoteDownloadExporter writes markdown notes and DefaultModelRouter routes verified 4 and 3_8 models`() =
+    runTest {
+      val context = ApplicationProvider.getApplicationContext<Context>()
+      val exported =
+        com.example.core.storage.NoteDownloadExporter
+          .saveMarkdownNote(context, "Study Summary", "Photosynthesis converts light energy into chemical energy.")
+          .getOrThrow()
+      assertTrue(exported.displayName.startsWith("mousomi_study_summary_"))
+      assertTrue(exported.displayName.endsWith(".md"))
+
+      val router = com.example.domain.router.DefaultModelRouter()
+      val settings = AppSettings(geminiApiKey = "AIzaTestKey123456")
+      assertEquals(
+        "gemini-4-carbon",
+        router.route("Architect plan", false, 0, VerifiedModelCatalog.GEMINI_4_CARBON_ID, settings).getOrThrow().selectedModel.id,
+      )
+      assertEquals(
+        "gemini-4-neon",
+        router.route("Quick neon reply", false, 0, VerifiedModelCatalog.GEMINI_4_NEON_ID, settings).getOrThrow().selectedModel.id,
+      )
+      assertEquals(
+        "gemini-3.1-flash-lite",
+        router.route("Short summary", false, 0, VerifiedModelCatalog.GEMINI_3_1_FLASH_LITE_ID, settings).getOrThrow().selectedModel.id,
+      )
+      assertEquals(
+        "gemini-3.8-live",
+        router.route("Voice session", false, 0, VerifiedModelCatalog.LIVE_AUDIO_SLOT_ID, settings).getOrThrow().selectedModel.id,
+      )
+      assertTrue(VerifiedModelCatalog.allowedGeminiModels.none { it.contains("2.5") || it.contains("2.0") })
+      assertTrue(VerifiedModelCatalog.allowedImageModels.none { it.contains("2.5") || it.contains("2.0") })
+    }
 }
+

@@ -68,7 +68,7 @@ class VisionEditPlanner @Inject constructor(
           }
           val resp =
             geminiApiService.generateContent(
-              model = settings.hydrogenBackingModelId.ifBlank { "gemini-2.5-flash" },
+              model = settings.hydrogenBackingModelId.ifBlank { com.example.domain.model.VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID },
               apiKey = apiKey,
               request =
                 GeminiGenerateRequest(

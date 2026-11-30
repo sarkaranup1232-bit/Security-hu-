@@ -375,7 +375,7 @@ class AudioIntelligenceEngine @Inject constructor(
       if (model.provider == ProviderType.GEMINI && model.id in VerifiedModelCatalog.allowedGeminiTextModels) {
         return model.id
       }
-      if (settings.geminiApiKey.isNotBlank()) return VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+      if (settings.geminiApiKey.isNotBlank()) return VerifiedModelCatalog.GEMINI_3_5_TRANSCRIBE_ID
       return VerifiedModelCatalog.sanitizeGeminiTextModelId(settings.hydrogenBackingModelId)
     }
   }

@@ -422,7 +422,7 @@ class CompositeImageGenerationProvider @Inject constructor(
             (key.isEmpty() && !hasCloudflare)
           )
 
-    if (prefersPollinationsPrimary && pollinationsImageService != null) {
+    if (prefersPollinationsPrimary) {
       val pollResult =
         pollinationsImageService.generateImage(
           prompt = request.prompt,

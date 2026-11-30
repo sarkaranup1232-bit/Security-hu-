@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CenterFocusWeak
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Image
@@ -618,6 +619,7 @@ fun ChatMessagesList(
   onFollowUpSuggestionClick: (String) -> Unit = {},
   onSimplifyMessage: (ChatMessage) -> Unit = {},
   onTranslateMessage: (ChatMessage) -> Unit = {},
+  onSaveNoteMessage: (ChatMessage) -> Unit = {},
   searchQuery: String = "",
   focusedMessageId: String? = null,
   scrollToMessageId: String? = null,
@@ -713,6 +715,7 @@ fun ChatMessagesList(
           onFollowUpSuggestionClick = onFollowUpSuggestionClick,
           onSimplifyClick = { onSimplifyMessage(message) },
           onTranslateClick = { onTranslateMessage(message) },
+          onSaveNoteClick = { onSaveNoteMessage(message) },
           isSearchMatch = isSearchMatch,
           isFocusedMatch = isFocusedMatch,
         )
@@ -853,6 +856,7 @@ private fun AssistantChatBubble(
   onFollowUpSuggestionClick: (String) -> Unit = {},
   onSimplifyClick: () -> Unit = {},
   onTranslateClick: () -> Unit = {},
+  onSaveNoteClick: () -> Unit = {},
   isSearchMatch: Boolean = false,
   isFocusedMatch: Boolean = false,
 ) {
@@ -1117,6 +1121,33 @@ private fun AssistantChatBubble(
                   )
                   Text(
                     text = "Translate",
+                    color = onBg,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                  )
+                }
+              }
+              Surface(
+                onClick = onSaveNoteClick,
+                shape = CircleShape,
+                color = colors.activeChipContainer.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                modifier = Modifier.minimumInteractiveComponentSize().testTag("save_note_${message.id}"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Outlined.Download,
+                    contentDescription = "Save note to Downloads",
+                    tint = NeonGreen,
+                    modifier = Modifier.size(14.dp),
+                  )
+                  Text(
+                    text = "Save Note",
                     color = onBg,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,

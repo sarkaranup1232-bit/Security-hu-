@@ -185,15 +185,19 @@ class UltimateFinalBuildUnitTest {
       assertTrue(VerifiedModelCatalog.allowedGeminiModels.containsAll(
         setOf(
           "gemini-4-hydrogen",
+          "gemini-4-carbon",
+          "gemini-4-neon",
           "gemini-3.8-flash",
           "gemini-3.5-flash-lite",
-          "gemini-2.5-flash",
-          "gemini-2.5-pro",
-          "gemini-2.0-flash",
-          "gemini-2.5-flash-native-audio-preview-12-2025",
-          "gemini-2.5-flash-image",
+          "gemini-3.1-flash-lite",
+          "gemini-3.8-live",
+          "gemini-3.8-flash-tts",
+          "gemini-3.8-flash-lite-tts",
+          "gemini-3.5-transcribe",
+          "gemini-nano-banana-2.1",
         )
       ))
+      assertTrue(VerifiedModelCatalog.allowedGeminiModels.none { it.contains("2.5") || it.contains("2.0") })
       assertEquals(
         setOf(
           "llama-3.3-70b-versatile",
@@ -205,7 +209,7 @@ class UltimateFinalBuildUnitTest {
         VerifiedModelCatalog.allowedGroqModels,
       )
       assertEquals(
-        setOf("pollinations:flux", "@cf/black-forest-labs/flux-1-schnell", "gemini-2.5-flash-image"),
+        setOf("pollinations:flux", "@cf/black-forest-labs/flux-1-schnell", "gemini-nano-banana-2.1"),
         VerifiedModelCatalog.allowedImageModels,
       )
 

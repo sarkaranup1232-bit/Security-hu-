@@ -128,7 +128,7 @@ class LiveConnectionManager @Inject constructor(
   companion object {
     const val BIDI_WEBSOCKET_URL =
       "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-    const val FALLBACK_LIVE_MODEL_ID = "gemini-2.5-flash-native-audio-preview-12-2025"
+    const val FALLBACK_LIVE_MODEL_ID = VerifiedModelCatalog.GEMINI_3_8_LIVE_ID
 
     private const val DEFAULT_SYSTEM_INSTRUCTION =
       "You are Mousomi AI, a fast, helpful, conversational Android voice assistant."

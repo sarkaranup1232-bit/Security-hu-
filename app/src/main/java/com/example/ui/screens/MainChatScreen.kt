@@ -86,6 +86,7 @@ import com.example.core.edge.EdgeLightStateMapper
 import com.example.core.location.LiveLocationAgent
 import com.example.core.screen.ScreenRecordingManager
 import com.example.core.screen.ScreenRecordingPhase
+import com.example.core.storage.NoteDownloadExporter
 import com.example.core.voice.VoiceState
 import com.example.domain.model.MemoryCategory
 import com.example.domain.model.ScreenShareStatus
@@ -108,6 +109,7 @@ import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.WarmAmber
 import com.example.ui.viewmodel.MousomiViewModel
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Composable
@@ -565,6 +567,32 @@ fun MainChatScreen(
                     viewModel.onFollowUpSuggestionClick(
                       "Translate the following answer naturally into Bengali and Hindi (or English if already non-English):\n\n${msg.text.take(1500)}"
                     )
+                  },
+                  onSaveNoteMessage = { msg ->
+                    coroutineScope.launch(Dispatchers.IO) {
+                      val noteTitle =
+                        msg.text
+                          .lineSequence()
+                          .firstOrNull { it.isNotBlank() }
+                          ?.replace(Regex("^[#*\\-\\s]+"), "")
+                          ?.take(48)
+                          ?.ifBlank { "Mousomi AI Note" }
+                          ?: "Mousomi AI Note"
+                      NoteDownloadExporter
+                        .saveMarkdownNote(context, noteTitle, msg.text)
+                        .onSuccess { res ->
+                          coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Saved to ${res.relativeDisplayPath}")
+                          }
+                        }
+                        .onFailure { err ->
+                          coroutineScope.launch {
+                            snackbarHostState.showSnackbar(
+                              err.localizedMessage ?: "Unable to export note."
+                            )
+                          }
+                        }
+                    }
                   },
                   searchQuery = if (uiState.isInChatSearchVisible) uiState.inChatSearchQuery else "",
                   focusedMessageId = uiState.activeChatSearchMatchIds.getOrNull(uiState.activeChatSearchMatchIndex),

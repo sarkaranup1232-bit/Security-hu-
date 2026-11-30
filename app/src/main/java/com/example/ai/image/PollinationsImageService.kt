@@ -86,7 +86,7 @@ class PollinationsImageService @Inject constructor(
       for (candidate in listOf(
         VerifiedModelCatalog.GEMINI_3_8_FLASH_ID,
         VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
-        VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
+        VerifiedModelCatalog.GEMINI_3_5_FLASH_LITE_ID,
       )) {
         val direct =
           runCatching {

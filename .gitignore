@@ -26,3 +26,6 @@ release.keystore
 *.p12
 *.pk8
 *-debug.log
+ci-logs/
+*.apk
+*.aab

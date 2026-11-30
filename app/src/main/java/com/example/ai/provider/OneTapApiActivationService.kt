@@ -1142,8 +1142,8 @@ class OneTapApiActivationService @Inject constructor(
           } else {
             listOf(
               LiveDiscoveredModel(
-                id = VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
-                displayName = "Gemini 2.5 Flash",
+                id = VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
+                displayName = "Gemini 4 Hydrogen",
                 provider = ProviderType.GEMINI,
                 supportsStreaming = true,
                 supportsVision = true,
@@ -1152,8 +1152,8 @@ class OneTapApiActivationService @Inject constructor(
                 ownedBy = "Google Gemini",
               ),
               LiveDiscoveredModel(
-                id = VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
-                displayName = "Gemini 2.5 Pro",
+                id = VerifiedModelCatalog.GEMINI_3_8_FLASH_ID,
+                displayName = "Gemini 3.8 Flash",
                 provider = ProviderType.GEMINI,
                 supportsStreaming = true,
                 supportsVision = true,
@@ -1179,12 +1179,12 @@ class OneTapApiActivationService @Inject constructor(
           if (isDefaultFlashSetting) {
             VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatIds }
               ?: chatIds.firstOrNull()
-              ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+              ?: VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID
           } else {
             chatIds.firstOrNull { it.equals(existingSettings.hydrogenBackingModelId, ignoreCase = true) }
               ?: VerifiedModelCatalog.priorityGeminiChatOrder.firstOrNull { it in chatIds }
               ?: chatIds.firstOrNull()
-              ?: VerifiedModelCatalog.GEMINI_2_5_FLASH_ID
+              ?: VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID
           }
 
         val updatedSettings =

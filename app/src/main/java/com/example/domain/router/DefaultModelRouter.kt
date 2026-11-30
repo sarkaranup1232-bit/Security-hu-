@@ -343,13 +343,20 @@ class DefaultModelRouter @Inject constructor() : ModelRouter {
           VerifiedModelCatalog.GEMINI_3_5_FLASH_LITE_ID,
           VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
         )
-      VerifiedModelCatalog.GEMINI_2_0_FLASH_ID ->
-        VerifiedModelCatalog.createGeminiDynamicSpec(VerifiedModelCatalog.GEMINI_2_0_FLASH_ID)
-      VerifiedModelCatalog.GEMINI_2_5_FLASH_ID -> VerifiedModelCatalog.geminiFlash
+      VerifiedModelCatalog.GEMINI_3_1_FLASH_LITE_ID ->
+        VerifiedModelCatalog.createGeminiDynamicSpec(
+          VerifiedModelCatalog.GEMINI_3_1_FLASH_LITE_ID,
+          VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
+        )
+      VerifiedModelCatalog.GEMINI_4_CARBON_ID ->
+        VerifiedModelCatalog.createGeminiDynamicSpec(
+          VerifiedModelCatalog.GEMINI_4_CARBON_ID,
+          VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
+        )
+      VerifiedModelCatalog.GEMINI_4_NEON_ID -> VerifiedModelCatalog.createNeonSpec()
       VerifiedModelCatalog.FLASH_LITE_SLOT_ID,
       "GEMINI_FLASH_LITE",
-      "GEMINI_FLASH",
-      VerifiedModelCatalog.GEMINI_2_5_PRO_ID -> proSpec
+      "GEMINI_FLASH" -> proSpec
       VerifiedModelCatalog.IMAGE_STUDIO_SLOT_ID,
       "GEMINI_IMAGE_STUDIO",
       VerifiedModelCatalog.POLLINATIONS_FLUX_ID,

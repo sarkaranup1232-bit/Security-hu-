@@ -238,9 +238,10 @@ class LensIntelligenceService @Inject constructor(
     val candidates =
       listOf(
         settings.hydrogenBackingModelId.ifBlank { VerifiedModelCatalog.DEFAULT_HYDROGEN_BACKING_MODEL_ID },
-        VerifiedModelCatalog.GEMINI_2_5_FLASH_ID,
-        VerifiedModelCatalog.GEMINI_2_5_PRO_ID,
-        VerifiedModelCatalog.GEMINI_2_0_FLASH_ID,
+        VerifiedModelCatalog.GEMINI_4_HYDROGEN_ID,
+        VerifiedModelCatalog.GEMINI_3_8_FLASH_ID,
+        VerifiedModelCatalog.GEMINI_3_5_FLASH_LITE_ID,
+        VerifiedModelCatalog.GEMINI_4_CARBON_ID,
       ).distinct()
 
     var lastError: Throwable? = null

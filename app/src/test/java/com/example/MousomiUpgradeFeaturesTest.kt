@@ -42,13 +42,13 @@ class MousomiUpgradeFeaturesTest {
     val femaleJson =
       JSONObject(
         LiveConnectionManager.buildBidiSetupPayloadJson(
-          modelId = "gemini-2.5-flash-native-audio-preview-12-2025",
+          modelId = "gemini-3.8-live",
           preferences = VoicePreferences(voiceGender = VoiceGender.FEMALE, ttsPersonaId = "kore"),
           systemInstruction = "Be concise.",
         )
       )
     val femaleSetup = femaleJson.getJSONObject("setup")
-    assertEquals("models/gemini-2.5-flash-native-audio-preview-12-2025", femaleSetup.getString("model"))
+    assertEquals("models/gemini-3.8-live", femaleSetup.getString("model"))
     val femaleVoice =
       femaleSetup
         .getJSONObject("generationConfig")
@@ -61,7 +61,7 @@ class MousomiUpgradeFeaturesTest {
     val maleJson =
       JSONObject(
         LiveConnectionManager.buildBidiSetupPayloadJson(
-          modelId = "models/gemini-2.5-flash-native-audio-preview-12-2025",
+          modelId = "models/gemini-3.8-live",
           preferences = VoicePreferences(voiceGender = VoiceGender.MALE, ttsPersonaId = "charon"),
           systemInstruction = "Help in Bengali.",
         )
@@ -268,6 +268,13 @@ class MousomiUpgradeFeaturesTest {
         settings,
       )
     assertEquals("gemini-4-hydrogen", transcribeModel)
+
+    val groqFallbackTranscribe =
+      com.example.multimodal.audio.AudioIntelligenceEngine.selectAudioTranscriptionModel(
+        com.example.domain.model.VerifiedModelCatalog.groqLlama70b,
+        settings,
+      )
+    assertEquals("gemini-3.5-transcribe", groqFallbackTranscribe)
   }
 
   @Test
