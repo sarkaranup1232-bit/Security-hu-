@@ -133,8 +133,8 @@ class PollinationsImageService @Inject constructor(
     nextVersionNumber: Int = 1,
     editInstruction: String? = null,
     onStage: suspend (ImageGenerationStatus) -> Unit = {},
-  ): Result<GeneratedImageResult> = withContext(Dispatchers.IO) {
-    runCatching {
+  ): Result<GeneratedImageResult> =
+    try {
       val cleanInput = prompt.trim()
       require(cleanInput.isNotBlank()) { "Enter a visual prompt to generate an image." }
 
@@ -180,26 +180,31 @@ class PollinationsImageService @Inject constructor(
       val resolvedRootId = rootMediaId ?: mediaId
       val saved = storageManager.saveGeneratedBytes(mediaId, bytes, mimeHint)
 
-      GeneratedImageResult(
-        mediaId = mediaId,
-        rootMediaId = resolvedRootId,
-        parentMediaId = parentMediaId,
-        versionNumber = nextVersionNumber,
-        prompt = effectivePrompt,
-        editInstruction = editInstruction,
-        filePath = saved.filePath,
-        mimeType = saved.mimeType,
-        width = saved.width,
-        height = saved.height,
-        providerModel = "pollinations:flux",
-        captionText = "Generated with Pollinations.ai Flux (${saved.width}x${saved.height} · seed $actualSeed)",
-        status = ImageGenerationStatus.COMPLETED,
-        sourceBadge = "Pollinations.ai • Flux Studio",
-        executionSource = ImageProcessingSource.CLOUD_AI_GENERATION,
-        hasTransparency = saved.hasTransparency,
+      Result.success(
+        GeneratedImageResult(
+          mediaId = mediaId,
+          rootMediaId = resolvedRootId,
+          parentMediaId = parentMediaId,
+          versionNumber = nextVersionNumber,
+          prompt = effectivePrompt,
+          editInstruction = editInstruction,
+          filePath = saved.filePath,
+          mimeType = saved.mimeType,
+          width = saved.width,
+          height = saved.height,
+          providerModel = "pollinations:flux",
+          captionText = "Generated with Pollinations.ai Flux (${saved.width}x${saved.height} · seed $actualSeed)",
+          status = ImageGenerationStatus.COMPLETED,
+          sourceBadge = "Pollinations.ai • Flux Studio",
+          executionSource = ImageProcessingSource.CLOUD_AI_GENERATION,
+          hasTransparency = saved.hasTransparency,
+        )
       )
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+      throw ce
+    } catch (e: Exception) {
+      Result.failure(e)
     }
-  }
 
   private suspend fun executeGetBytes(request: Request): Pair<ByteArray, String> =
     suspendCancellableCoroutine { cont ->

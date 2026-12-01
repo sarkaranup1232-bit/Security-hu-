@@ -109,9 +109,8 @@ android {
         }
         testTask.maxHeapSize = "1536m"
         testTask.maxParallelForks = 1
-        testTask.forkEvery = 12
+        testTask.forkEvery = 6
         testTask.jvmArgs("-XX:+UseG1GC", "-XX:MaxMetaspaceSize=512m")
-        testTask.systemProperty("robolectric.logging", "none")
         testTask.reports {
           junitXml.required.set(true)
           html.required.set(true)

@@ -312,7 +312,8 @@ class AuditGapFixesUnitTest {
                 geminiApiKey = "AIzaPresentButSecondary",
                 cloudflareAccountId = "acct_123",
                 cloudflareApiToken = "tok_123",
-                imageModelId = VerifiedModelCatalog.GEMINI_IMAGE_GEN_ID,
+                strictFreeImageOnly = true,
+                imageModelId = VerifiedModelCatalog.POLLINATIONS_FLUX_ID,
               ),
           )
         ).toList()

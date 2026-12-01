@@ -416,7 +416,11 @@ class CompositeImageGenerationProvider @Inject constructor(
       pollinationsImageService != null &&
         request.sourceImage == null &&
         !request.requiresMaskInpainting &&
-        modelId != ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL
+        (
+          modelId == VerifiedModelCatalog.POLLINATIONS_FLUX_ID ||
+            settings.strictFreeImageOnly ||
+            (key.isEmpty() && modelId != ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL)
+          )
 
     if (prefersPollinationsPrimary) {
       val pollResult =
@@ -451,7 +455,11 @@ class CompositeImageGenerationProvider @Inject constructor(
       }
     }
 
-    if (hasCloudflare) {
+    if ((modelId == ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL ||
+        prefersPollinationsPrimary ||
+        (key.isEmpty() && hasCloudflare)
+        ) && hasCloudflare
+    ) {
       if (executeViaCloudflare(request, settings, sourceKind, this)) {
         return@flow
       }
