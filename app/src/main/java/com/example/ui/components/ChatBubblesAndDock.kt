@@ -469,7 +469,7 @@ fun GeminiWelcomeCanvas(
           )
         } else {
           Text(
-            text = stringResource(R.string.greeting_line_two),
+            text = stringResource(R.string.greeting_guest_hello),
             style =
               TextStyle(
                 brush = Brush.linearGradient(colors = colors.hackerGradient),
@@ -481,6 +481,19 @@ fun GeminiWelcomeCanvas(
                 textAlign = TextAlign.Center,
               ),
             modifier = Modifier.testTag("welcome_greeting_target"),
+          )
+
+          Spacer(modifier = Modifier.height(4.dp))
+
+          Text(
+            text = stringResource(R.string.greeting_line_two),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = DisplayFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = if (isCompactHeight) 16.sp else 18.sp,
+            lineHeight = if (isCompactHeight) 22.sp else 24.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("welcome_greeting_subtitle"),
           )
         }
       }

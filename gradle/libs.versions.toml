@@ -46,9 +46,11 @@ workRuntime = "2.10.0"
 mlkitObjectDetection = "17.0.2"
 mlkitSubjectSegmentation = "16.0.0-beta1"
 media3 = "1.6.1"
+securityCrypto = "1.1.0-alpha06"
 
 
 [libraries]
+androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

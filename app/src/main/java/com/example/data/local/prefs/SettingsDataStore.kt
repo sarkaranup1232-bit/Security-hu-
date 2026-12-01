@@ -1,14 +1,17 @@
 package com.example.data.local.prefs
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.BuildConfig
+import com.example.core.security.EncryptedPreferencesFactory
 import com.example.core.security.KeystoreCryptoManager
 import com.example.domain.model.AgentBudgetConfig
 import com.example.domain.model.AppSettings
@@ -47,6 +50,14 @@ class SettingsDataStore @Inject constructor(
     encodeDefaults = true
     explicitNulls = false
   }
+
+  private val secretsHandle by lazy {
+    EncryptedPreferencesFactory.create(context, "mousomi_encrypted_secrets")
+  }
+  private val secretsPrefs: SharedPreferences
+    get() = secretsHandle.preferences
+
+  fun isSecretsEncryptedAtRest(): Boolean = secretsHandle.isHardwareEncrypted
 
   private object Keys {
     val CONNECTION_MODE = stringPreferencesKey("connection_mode")
@@ -87,6 +98,16 @@ class SettingsDataStore @Inject constructor(
     val AGENT_BUDGET_JSON = stringPreferencesKey("agent_budget_json")
     val NOTIFICATION_INTEL_JSON = stringPreferencesKey("notification_intel_json")
     val PRIVACY_PERF_JSON = stringPreferencesKey("privacy_perf_json")
+    val SECRET_REVISION = intPreferencesKey("secret_revision")
+  }
+
+  private object SecretKeys {
+    const val GEMINI_API_KEY = "gemini_api_key"
+    const val GROQ_API_KEY = "groq_api_key"
+    const val CLOUDFLARE_ACCOUNT_ID = "cloudflare_account_id"
+    const val CLOUDFLARE_API_TOKEN = "cloudflare_api_token"
+    const val GOOGLE_CLOUD_TTS_API_KEY = "google_cloud_tts_api_key"
+    const val EXTERNAL_SEARCH_API_KEY = "external_search_api_key"
   }
 
   val settingsFlow: Flow<AppSettings> =
@@ -95,16 +116,16 @@ class SettingsDataStore @Inject constructor(
   suspend fun getSnapshot(): AppSettings = mapToAppSettings(context.mousomiDataStore.data.first())
 
   suspend fun save(settings: AppSettings) {
+    saveSecretsToEncryptedPrefs(settings)
     context.mousomiDataStore.edit { prefs ->
       prefs[Keys.CONNECTION_MODE] = settings.connectionMode.name
       prefs[Keys.PROXY_BASE_URL] = settings.proxyBaseUrl.trim()
-      prefs[Keys.GEMINI_API_KEY] = cryptoManager.encryptIfSupported(settings.geminiApiKey.trim())
-      prefs[Keys.GOOGLE_CLOUD_TTS_API_KEY] =
-        cryptoManager.encryptIfSupported(settings.googleCloudTtsApiKey.trim())
+      prefs.remove(Keys.GEMINI_API_KEY)
+      prefs.remove(Keys.GOOGLE_CLOUD_TTS_API_KEY)
       prefs[Keys.GOOGLE_WEB_CLIENT_ID] = settings.googleWebClientId.trim()
-      prefs[Keys.GROQ_API_KEY] = cryptoManager.encryptIfSupported(settings.groqApiKey.trim())
-      prefs[Keys.CLOUDFLARE_ACCOUNT_ID] = cryptoManager.encryptIfSupported(settings.cloudflareAccountId.trim())
-      prefs[Keys.CLOUDFLARE_API_TOKEN] = cryptoManager.encryptIfSupported(settings.cloudflareApiToken.trim())
+      prefs.remove(Keys.GROQ_API_KEY)
+      prefs.remove(Keys.CLOUDFLARE_ACCOUNT_ID)
+      prefs.remove(Keys.CLOUDFLARE_API_TOKEN)
       prefs[Keys.STRICT_FREE_IMAGE_ONLY] = settings.strictFreeImageOnly
       prefs[Keys.ALLOW_PAID_IMAGE_FALLBACK] = settings.allowPaidImageFallbackApproved
       prefs[Keys.OPERATING_MODE] = settings.operatingModeName
@@ -119,8 +140,7 @@ class SettingsDataStore @Inject constructor(
       prefs[Keys.GROQ_HELPER_GUARD_MODEL_ID] = settings.groqHelperGuardModelId.trim()
       prefs[Keys.IMAGE_MODEL_ID] = settings.imageModelId.trim()
       prefs[Keys.EXTERNAL_SEARCH_URL] = settings.externalSearchUrl.trim()
-      prefs[Keys.EXTERNAL_SEARCH_API_KEY] =
-        cryptoManager.encryptIfSupported(settings.externalSearchApiKey.trim())
+      prefs.remove(Keys.EXTERNAL_SEARCH_API_KEY)
       prefs[Keys.ANALYTICS_SANDBOX_ENABLED] = settings.analyticsSandboxEnabled
       prefs[Keys.COMPOSER_GLOW_INTENSITY] = settings.composerGlowIntensity
       prefs[Keys.VOICE_GENDER] = settings.voicePreferences.voiceGender.name
@@ -136,7 +156,36 @@ class SettingsDataStore @Inject constructor(
       prefs[Keys.AGENT_BUDGET_JSON] = json.encodeToString(settings.agentBudgetConfig)
       prefs[Keys.NOTIFICATION_INTEL_JSON] = json.encodeToString(settings.notificationConfig)
       prefs[Keys.PRIVACY_PERF_JSON] = json.encodeToString(settings.privacyPerformanceConfig)
+      prefs[Keys.SECRET_REVISION] = (prefs[Keys.SECRET_REVISION] ?: 0) + 1
     }
+  }
+
+  private fun saveSecretsToEncryptedPrefs(settings: AppSettings) {
+    secretsPrefs.edit()
+      .putString(SecretKeys.GEMINI_API_KEY, encodeSecret(settings.geminiApiKey.trim()))
+      .putString(SecretKeys.GROQ_API_KEY, encodeSecret(settings.groqApiKey.trim()))
+      .putString(SecretKeys.CLOUDFLARE_ACCOUNT_ID, encodeSecret(settings.cloudflareAccountId.trim()))
+      .putString(SecretKeys.CLOUDFLARE_API_TOKEN, encodeSecret(settings.cloudflareApiToken.trim()))
+      .putString(SecretKeys.GOOGLE_CLOUD_TTS_API_KEY, encodeSecret(settings.googleCloudTtsApiKey.trim()))
+      .putString(SecretKeys.EXTERNAL_SEARCH_API_KEY, encodeSecret(settings.externalSearchApiKey.trim()))
+      .apply()
+  }
+
+  private fun encodeSecret(raw: String): String {
+    if (raw.isEmpty()) return ""
+    return if (secretsHandle.isHardwareEncrypted) raw else cryptoManager.encryptIfSupported(raw)
+  }
+
+  private fun readSecret(secretKey: String, legacyValue: String?): String {
+    val stored = secretsPrefs.getString(secretKey, null)
+    if (stored != null) {
+      return cryptoManager.decryptIfEncrypted(stored).trim()
+    }
+    val migrated = cryptoManager.decryptIfEncrypted(legacyValue.orEmpty()).trim()
+    if (migrated.isNotEmpty()) {
+      secretsPrefs.edit().putString(secretKey, encodeSecret(migrated)).apply()
+    }
+    return migrated
   }
 
   private fun mapToAppSettings(prefs: Preferences): AppSettings {
@@ -154,7 +203,7 @@ class SettingsDataStore @Inject constructor(
         ?.let { runCatching { VoiceGender.valueOf(it) }.getOrNull() }
         ?: VoiceGender.FEMALE
 
-    val savedGemini = cryptoManager.decryptIfEncrypted(prefs[Keys.GEMINI_API_KEY].orEmpty()).trim()
+    val savedGemini = readSecret(SecretKeys.GEMINI_API_KEY, prefs[Keys.GEMINI_API_KEY])
     val buildConfigGemini =
       BuildConfig.GEMINI_API_KEY.trim().takeIf { key ->
         key.isNotBlank() &&
@@ -169,11 +218,13 @@ class SettingsDataStore @Inject constructor(
       proxyBaseUrl = prefs[Keys.PROXY_BASE_URL].orEmpty(),
       geminiApiKey = effectiveGemini,
       googleCloudTtsApiKey =
-        cryptoManager.decryptIfEncrypted(prefs[Keys.GOOGLE_CLOUD_TTS_API_KEY].orEmpty()),
+        readSecret(SecretKeys.GOOGLE_CLOUD_TTS_API_KEY, prefs[Keys.GOOGLE_CLOUD_TTS_API_KEY]),
       googleWebClientId = prefs[Keys.GOOGLE_WEB_CLIENT_ID].orEmpty(),
-      groqApiKey = cryptoManager.decryptIfEncrypted(prefs[Keys.GROQ_API_KEY].orEmpty()),
-      cloudflareAccountId = cryptoManager.decryptIfEncrypted(prefs[Keys.CLOUDFLARE_ACCOUNT_ID].orEmpty()),
-      cloudflareApiToken = cryptoManager.decryptIfEncrypted(prefs[Keys.CLOUDFLARE_API_TOKEN].orEmpty()),
+      groqApiKey = readSecret(SecretKeys.GROQ_API_KEY, prefs[Keys.GROQ_API_KEY]),
+      cloudflareAccountId =
+        readSecret(SecretKeys.CLOUDFLARE_ACCOUNT_ID, prefs[Keys.CLOUDFLARE_ACCOUNT_ID]),
+      cloudflareApiToken =
+        readSecret(SecretKeys.CLOUDFLARE_API_TOKEN, prefs[Keys.CLOUDFLARE_API_TOKEN]),
       strictFreeImageOnly = prefs[Keys.STRICT_FREE_IMAGE_ONLY] ?: false,
       allowPaidImageFallbackApproved = prefs[Keys.ALLOW_PAID_IMAGE_FALLBACK] ?: true,
       operatingModeName = prefs[Keys.OPERATING_MODE] ?: OperatingMode.NORMAL_CHAT.name,
@@ -204,7 +255,7 @@ class SettingsDataStore @Inject constructor(
       imageModelId = VerifiedModelCatalog.sanitizeImageModelId(prefs[Keys.IMAGE_MODEL_ID]),
       externalSearchUrl = prefs[Keys.EXTERNAL_SEARCH_URL].orEmpty(),
       externalSearchApiKey =
-        cryptoManager.decryptIfEncrypted(prefs[Keys.EXTERNAL_SEARCH_API_KEY].orEmpty()),
+        readSecret(SecretKeys.EXTERNAL_SEARCH_API_KEY, prefs[Keys.EXTERNAL_SEARCH_API_KEY]),
       analyticsSandboxEnabled = prefs[Keys.ANALYTICS_SANDBOX_ENABLED] ?: false,
       composerGlowIntensity = prefs[Keys.COMPOSER_GLOW_INTENSITY] ?: 0.85f,
       edgeLightConfig =

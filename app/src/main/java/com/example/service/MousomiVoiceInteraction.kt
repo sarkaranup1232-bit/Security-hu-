@@ -629,7 +629,8 @@ class MousomiAssistantSession(
               snappedDrawingResultState = null
             },
             onDrawingStrokeMove = { pt ->
-              drawingStrokePointsState = (drawingStrokePointsState + pt).takeLast(240)
+              drawingStrokePointsState =
+                SelectionGeometryEngine.resampleStrokePoints(drawingStrokePointsState + pt, maxPoints = 240)
             },
             onDrawingStrokeEnd = {
               if (drawingStrokePointsState.size >= 2) {

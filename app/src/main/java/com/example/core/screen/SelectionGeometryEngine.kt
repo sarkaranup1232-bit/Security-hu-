@@ -169,4 +169,22 @@ class SelectionGeometryEngine @Inject constructor(
     }
     return hypot(maxX - minX, maxY - minY)
   }
+
+  companion object {
+    fun resampleStrokePoints(
+      points: List<NormPoint>,
+      maxPoints: Int = 240,
+    ): List<NormPoint> {
+      if (maxPoints <= 2 || points.size <= maxPoints) return points
+      val result = ArrayList<NormPoint>(maxPoints)
+      val lastIdx = points.lastIndex
+      val step = lastIdx.toDouble() / (maxPoints - 1).toDouble()
+      for (i in 0 until maxPoints - 1) {
+        val idx = (i * step).toInt().coerceIn(0, lastIdx)
+        result.add(points[idx])
+      }
+      result.add(points.last())
+      return result
+    }
+  }
 }

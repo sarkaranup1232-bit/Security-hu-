@@ -164,7 +164,7 @@ class DeepResearchEngine @Inject constructor(
                   title = item.title,
                   url = item.url,
                   faviconUrl =
-                    item.faviconUrl ?: "https://www.google.com/s2/favicons?domain=${item.sourceDomain}&sz=64",
+                    item.faviconUrl ?: "https://www.google.com/s2/favicons?domain=${item.sourceDomain}&sz=128",
                   loadStatus = LiveSourceLoadStatus.CONNECTING,
                 )
             }

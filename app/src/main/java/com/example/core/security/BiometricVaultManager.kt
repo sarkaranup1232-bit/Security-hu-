@@ -48,9 +48,13 @@ class BiometricVaultManager @Inject constructor(
   @ApplicationContext private val context: Context,
 ) {
   private val json = Json { ignoreUnknownKeys = true }
-  private val prefs: SharedPreferences by lazy {
-    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+  private val prefsHandle by lazy {
+    EncryptedPreferencesFactory.create(context, ENCRYPTED_PREFS_NAME)
   }
+  private val prefs: SharedPreferences
+    get() = prefsHandle.preferences
+
+  fun isUsingEncryptedSharedPreferences(): Boolean = prefsHandle.isHardwareEncrypted
 
   fun isDeviceSecurityConfigured(): Boolean {
     val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager ?: return false
@@ -141,6 +145,14 @@ class BiometricVaultManager @Inject constructor(
   }
 
   fun loadEntries(): List<VaultCredentialEntry> {
+    migrateLegacyVaultIfNeeded()
+    val stored = prefs.getString(KEY_VAULT_JSON, null)
+    if (!stored.isNullOrBlank()) {
+      return runCatching {
+        json.decodeFromString<List<VaultCredentialEntry>>(stored)
+          .sortedByDescending { it.updatedAtMs }
+      }.getOrElse { emptyList() }
+    }
     val encrypted = prefs.getString(KEY_VAULT_PAYLOAD, null) ?: return emptyList()
     val plainJson = decryptString(encrypted) ?: return emptyList()
     return runCatching {
@@ -169,16 +181,35 @@ class BiometricVaultManager @Inject constructor(
   }
 
   fun clearVault() {
-    prefs.edit().remove(KEY_VAULT_PAYLOAD).apply()
+    prefs.edit().remove(KEY_VAULT_JSON).remove(KEY_VAULT_PAYLOAD).apply()
   }
 
   private fun saveEntries(entries: List<VaultCredentialEntry>) {
     val serialized = json.encodeToString(entries)
-    val encrypted = encryptString(serialized)
-    prefs.edit().putString(KEY_VAULT_PAYLOAD, encrypted).apply()
+    if (prefsHandle.isHardwareEncrypted) {
+      prefs.edit()
+        .putString(KEY_VAULT_JSON, serialized)
+        .remove(KEY_VAULT_PAYLOAD)
+        .apply()
+    } else {
+      val encrypted = encryptString(serialized)
+      prefs.edit().putString(KEY_VAULT_PAYLOAD, encrypted).apply()
+    }
   }
 
-  private fun getOrCreateKey(): SecretKey {
+  private fun migrateLegacyVaultIfNeeded() {
+    if (prefs.contains(KEY_VAULT_JSON) || prefs.contains(KEY_VAULT_PAYLOAD)) return
+    val legacyPrefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+    val legacyEncrypted = legacyPrefs.getString(KEY_VAULT_PAYLOAD, null) ?: return
+    val plain = decryptString(legacyEncrypted, legacyPrefs) ?: return
+    val entries =
+      runCatching { json.decodeFromString<List<VaultCredentialEntry>>(plain) }.getOrNull()
+        ?: return
+    saveEntries(entries)
+    legacyPrefs.edit().remove(KEY_VAULT_PAYLOAD).apply()
+  }
+
+  private fun getOrCreateKey(fallbackPrefs: SharedPreferences = prefs): SecretKey {
     runCatching {
       val ks = KeyStore.getInstance(ANDROID_KEYSTORE)
       ks.load(null)
@@ -199,14 +230,14 @@ class BiometricVaultManager @Inject constructor(
     }
 
     // Fallback software AES key wrapped inside app-private preferences when AndroidKeyStore isn't mounted (e.g. JVM unit tests)
-    val rawB64 = prefs.getString(KEY_LOCAL_WRAPPER, null)
+    val rawB64 = fallbackPrefs.getString(KEY_LOCAL_WRAPPER, null)
     val rawKeyBytes =
       if (!rawB64.isNullOrBlank()) {
         Base64.decode(rawB64, Base64.NO_WRAP)
       } else {
         ByteArray(32).also { bytes ->
           SecureRandom().nextBytes(bytes)
-          prefs.edit().putString(KEY_LOCAL_WRAPPER, Base64.encodeToString(bytes, Base64.NO_WRAP)).apply()
+          fallbackPrefs.edit().putString(KEY_LOCAL_WRAPPER, Base64.encodeToString(bytes, Base64.NO_WRAP)).apply()
         }
       }
     return SecretKeySpec(rawKeyBytes, "AES")
@@ -224,7 +255,10 @@ class BiometricVaultManager @Inject constructor(
     return Base64.encodeToString(combined, Base64.NO_WRAP)
   }
 
-  private fun decryptString(encoded: String): String? =
+  private fun decryptString(
+    encoded: String,
+    fallbackPrefs: SharedPreferences = prefs,
+  ): String? =
     runCatching {
       val combined = Base64.decode(encoded, Base64.NO_WRAP)
       if (combined.size < 14) return null
@@ -233,7 +267,7 @@ class BiometricVaultManager @Inject constructor(
       val iv = combined.copyOfRange(1, 1 + ivLen)
       val cipherBytes = combined.copyOfRange(1 + ivLen, combined.size)
       val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-      cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+      cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(fallbackPrefs), GCMParameterSpec(128, iv))
       val plainBytes = cipher.doFinal(cipherBytes)
       String(plainBytes, StandardCharsets.UTF_8)
     }.getOrNull()
@@ -241,7 +275,9 @@ class BiometricVaultManager @Inject constructor(
   companion object {
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "MousomiVaultAes256Key"
-    private const val PREFS_NAME = "mousomi_biometric_vault"
+    private const val ENCRYPTED_PREFS_NAME = "mousomi_encrypted_vault"
+    private const val LEGACY_PREFS_NAME = "mousomi_biometric_vault"
+    private const val KEY_VAULT_JSON = "vault_entries_json_v2"
     private const val KEY_VAULT_PAYLOAD = "encrypted_vault_entries_v1"
     private const val KEY_LOCAL_WRAPPER = "local_fallback_key_v1"
   }

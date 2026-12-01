@@ -416,11 +416,7 @@ class CompositeImageGenerationProvider @Inject constructor(
       pollinationsImageService != null &&
         request.sourceImage == null &&
         !request.requiresMaskInpainting &&
-        (
-          modelId == VerifiedModelCatalog.POLLINATIONS_FLUX_ID ||
-            settings.strictFreeImageOnly ||
-            (key.isEmpty() && !hasCloudflare)
-          )
+        modelId != ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL
 
     if (prefersPollinationsPrimary) {
       val pollResult =
@@ -442,7 +438,7 @@ class CompositeImageGenerationProvider @Inject constructor(
         emit(ImageGenerationEvent.Success(result))
         return@flow
       }
-      if (settings.strictFreeImageOnly || (!hasCloudflare && key.isEmpty())) {
+      if (!hasCloudflare && (settings.strictFreeImageOnly || key.isEmpty())) {
         emit(
           ImageGenerationEvent.Failure(
             message =
@@ -455,9 +451,7 @@ class CompositeImageGenerationProvider @Inject constructor(
       }
     }
 
-    if ((modelId == ImageProviderCatalog.CLOUDFLARE_FLUX_SCHNELL || (key.isEmpty() && hasCloudflare)) &&
-      hasCloudflare
-    ) {
+    if (hasCloudflare) {
       if (executeViaCloudflare(request, settings, sourceKind, this)) {
         return@flow
       }

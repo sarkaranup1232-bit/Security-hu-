@@ -713,7 +713,7 @@ private fun SourceCitationsBlockCard(
       val initialChar = publisherLabel.firstOrNull()?.uppercaseChar()?.toString() ?: "W"
       val faviconModel =
         src.faviconUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
-          ?: "https://www.google.com/s2/favicons?domain=${src.sourceDomain}&sz=64"
+          ?: "https://www.google.com/s2/favicons?domain=${src.sourceDomain}&sz=128"
       val canOpen = src.url.startsWith("https://", ignoreCase = true)
 
       Surface(

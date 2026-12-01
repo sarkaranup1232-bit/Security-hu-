@@ -17,6 +17,7 @@
     <string name="top_bar_auto">Auto</string>
     <string name="greeting_line_one">Hello,</string>
     <string name="greeting_line_two">The mic is yours</string>
+    <string name="greeting_guest_hello">Hello</string>
 
     <string name="suggestion_story">Spark a story idea from my experiences</string>
     <string name="suggestion_captions">Create engaging video captions</string>

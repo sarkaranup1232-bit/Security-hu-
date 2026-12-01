@@ -173,6 +173,7 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -182,6 +183,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 @HiltViewModel
 class MousomiViewModel @Inject constructor(
@@ -354,6 +356,7 @@ class MousomiViewModel @Inject constructor(
   private var nextRequestDeepResearchFlag: Boolean = false
   private var pendingOpenLiveAfterPermission: Boolean = false
   private var dictationCommittedPrefix: String = ""
+  private var hasPlayedLaunchChime: Boolean = false
 
   init {
     observeAuthAndCloudSync()
@@ -561,6 +564,12 @@ class MousomiViewModel @Inject constructor(
             activationResult = hydratedActivation,
             availableTtsVoices = voiceController.getAvailableVoices(settings.voicePreferences.preferredLanguage),
           )
+        }
+        if (!hasPlayedLaunchChime) {
+          hasPlayedLaunchChime = true
+          if (settings.voicePreferences.activationSoundEnabled) {
+            voiceController.playActivationChime(settings.voicePreferences)
+          }
         }
       }
     }
@@ -2118,27 +2127,28 @@ class MousomiViewModel @Inject constructor(
     val job =
       viewModelScope.launch {
         try {
-          aiOrchestrator
-            .processMessage(
-              OrchestrationRequest(
-                conversationId = conversationId,
-                userPrompt = modelPromptText,
-                historyMessages = historyBefore,
-                currentTurnImages = processedImages,
-                requestedModelId = _uiState.value.selectedModel.modelId,
-                isTaskMode =
-                  _uiState.value.inputMode == InputMode.TASK ||
-                    _uiState.value.operatingMode == OperatingMode.TASK_MODE,
-                operatingMode = _uiState.value.operatingMode,
-                pendingMediaItems = pendingMedia,
-                deepResearchRequested = deepResearchRequested,
-                imageGenerationRequested = imageGenerationRequested,
-                activeEditTarget = activeEditTarget,
-                regionOverlayImage = regionOverlayImage,
-                activeProfessionSystemPrompt = null,
+          withTimeout(95_000L) {
+            aiOrchestrator
+              .processMessage(
+                OrchestrationRequest(
+                  conversationId = conversationId,
+                  userPrompt = modelPromptText,
+                  historyMessages = historyBefore,
+                  currentTurnImages = processedImages,
+                  requestedModelId = _uiState.value.selectedModel.modelId,
+                  isTaskMode =
+                    _uiState.value.inputMode == InputMode.TASK ||
+                      _uiState.value.operatingMode == OperatingMode.TASK_MODE,
+                  operatingMode = _uiState.value.operatingMode,
+                  pendingMediaItems = pendingMedia,
+                  deepResearchRequested = deepResearchRequested,
+                  imageGenerationRequested = imageGenerationRequested,
+                  activeEditTarget = activeEditTarget,
+                  regionOverlayImage = regionOverlayImage,
+                  activeProfessionSystemPrompt = null,
+                )
               )
-            )
-            .collect { event ->
+              .collect { event ->
               when (event) {
                 is OrchestrationEvent.Routed -> {
                   routedModelName = event.decision.selectedModel.displayName
@@ -2359,8 +2369,65 @@ class MousomiViewModel @Inject constructor(
                 }
               }
             }
+          }
+        } catch (_: TimeoutCancellationException) {
+          val timeoutMsg = "Response timed out. Please retry or check your network and API key in Settings."
+          _uiState.update { ui ->
+            val updatedMessages =
+              ui.messages.map { msg ->
+                if (msg.id == assistantMsgId && msg.isStreaming) {
+                  msg.copy(
+                    text = msg.text.ifBlank { timeoutMsg },
+                    isError = true,
+                    isStreaming = false,
+                    blocks = latestBlocks,
+                  )
+                } else msg
+              }
+            ui.copy(messages = updatedMessages, responseState = AiResponseState.Error(timeoutMsg))
+          }
         } catch (e: CancellationException) {
           throw e
+        } catch (t: Throwable) {
+          val errMsg = t.localizedMessage?.takeIf { it.isNotBlank() } ?: "Unable to reach AI provider."
+          _uiState.update { ui ->
+            val updatedMessages =
+              ui.messages.map { msg ->
+                if (msg.id == assistantMsgId && msg.isStreaming) {
+                  msg.copy(
+                    text = msg.text.ifBlank { errMsg },
+                    isError = true,
+                    isStreaming = false,
+                    blocks = latestBlocks,
+                  )
+                } else msg
+              }
+            ui.copy(messages = updatedMessages, responseState = AiResponseState.Error(errMsg))
+          }
+        } finally {
+          activeAssistantMessageId = null
+          _uiState.update { ui ->
+            val stillStreamingMsg = ui.messages.any { it.id == assistantMsgId && it.isStreaming }
+            val fixedMessages =
+              if (stillStreamingMsg) {
+                ui.messages.map { msg ->
+                  if (msg.id == assistantMsgId) msg.copy(isStreaming = false) else msg
+                }
+              } else {
+                ui.messages
+              }
+            val fixedPhase =
+              when (ui.responseState) {
+                is AiResponseState.Loading,
+                is AiResponseState.Thinking,
+                is AiResponseState.Searching,
+                is AiResponseState.Generating,
+                is AiResponseState.Streaming,
+                -> AiResponseState.Idle
+                else -> ui.responseState
+              }
+            ui.copy(messages = fixedMessages, responseState = fixedPhase)
+          }
         }
       }
     activeGenerationJob = job

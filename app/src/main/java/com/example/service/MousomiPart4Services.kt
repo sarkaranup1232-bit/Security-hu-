@@ -102,11 +102,20 @@ import com.example.core.display.DisplayGeometryManager
 import com.example.core.edge.BorderLightController
 import com.example.core.edge.EdgeLightStateMapper
 import com.example.core.notifications.NotificationIntelligenceEngine
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -2971,7 +2980,8 @@ open class MousomiOverlayService : Service() {
                   activePointsState.value = listOf(pt)
                 },
                 onStrokeMove = { pt ->
-                  activePointsState.value = (activePointsState.value + pt).takeLast(240)
+                  activePointsState.value =
+                    SelectionGeometryEngine.resampleStrokePoints(activePointsState.value + pt, maxPoints = 240)
                 },
                 onStrokeEnd = {
                   val pts = activePointsState.value
@@ -2991,16 +3001,44 @@ open class MousomiOverlayService : Service() {
               )
 
               Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF0A1020).copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.55f)),
+                modifier =
+                  Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 12.dp, start = 16.dp, end = 16.dp),
+              ) {
+                Text(
+                  text =
+                    if (snappedResultState.value == null) {
+                      "Circle or draw a rectangle around anything"
+                    } else {
+                      "Drag handles to refine, then tap Analyze"
+                    },
+                  color = Color.White,
+                  modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                  maxLines = 1,
+                  softWrap = false,
+                )
+              }
+
+              Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = Color(0xFF0A1020).copy(alpha = 0.92f),
                 border = BorderStroke(1.2.dp, NeonCyan.copy(alpha = 0.75f)),
                 modifier =
                   Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp, start = 16.dp, end = 16.dp),
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout))
+                    .padding(bottom = 20.dp, start = 12.dp, end = 12.dp),
               ) {
                 Row(
-                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                  modifier =
+                    Modifier
+                      .horizontalScroll(rememberScrollState())
+                      .padding(horizontal = 10.dp, vertical = 6.dp),
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -3017,6 +3055,8 @@ open class MousomiOverlayService : Service() {
                     Text(
                       text = if (toolModeState.value == SelectionToolMode.SMART_LOOP) "Freeform" else "Rectangle",
                       color = NeonCyan,
+                      maxLines = 1,
+                      softWrap = false,
                     )
                   }
                   TextButton(
@@ -3025,10 +3065,10 @@ open class MousomiOverlayService : Service() {
                       activePointsState.value = emptyList()
                     }
                   ) {
-                    Text("Redraw", color = Color.White)
+                    Text("Redraw", color = Color.White, maxLines = 1, softWrap = false)
                   }
                   TextButton(onClick = { detachOverlayDrawingSelectionWindow(cancelledByUser = true) }) {
-                    Text("Cancel", color = Color.White.copy(alpha = 0.78f))
+                    Text("Cancel", color = Color.White.copy(alpha = 0.78f), maxLines = 1, softWrap = false)
                   }
                   if (snappedResultState.value != null) {
                     TextButton(
@@ -3043,7 +3083,7 @@ open class MousomiOverlayService : Service() {
                         }
                       }
                     ) {
-                      Text("Analyze", color = Color(0xFF34D399))
+                      Text("Analyze", color = Color(0xFF34D399), maxLines = 1, softWrap = false)
                     }
                   }
                 }

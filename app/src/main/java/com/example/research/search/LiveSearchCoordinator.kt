@@ -73,7 +73,7 @@ class LiveSearchCoordinator @Inject constructor(
           isLatestNews = isLatestNews,
           faviconUrl =
             item.faviconUrl
-              ?: "https://www.google.com/s2/favicons?domain=${item.sourceDomain}&sz=64",
+              ?: "https://www.google.com/s2/favicons?domain=${item.sourceDomain}&sz=128",
         )
       }
 
